@@ -52,3 +52,45 @@ export function errorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
   return t('Nomaʼlum xatolik yuz berdi');
 }
+
+/* ---------- Ism: lotin → kirill (ruscha interfeys uchun) ---------- */
+
+const APOS = "['ʻʼ‘’`]";
+// Tartib muhim: soʻz boshidagi "e" birinchi (keyin harflar kirillga oʻtib, chegara yoʻqoladi)
+const CYR_PAIRS: Array<[RegExp, string]> = [
+  [/^e/i, 'э'],
+  [new RegExp(`o${APOS}`, 'gi'), 'у'],
+  [new RegExp(`g${APOS}`, 'gi'), 'г'],
+  [/sh/gi, 'ш'],
+  [/ch/gi, 'ч'],
+  [/kh/gi, 'х'],
+  [/zh/gi, 'ж'],
+  [/yo/gi, 'ё'],
+  [/yu/gi, 'ю'],
+  [/ya/gi, 'я'],
+  [/ye/gi, 'е'],
+];
+const CYR_SINGLE: Record<string, string> = {
+  a: 'а', b: 'б', c: 'к', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'х', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м',
+  n: 'н', o: 'о', p: 'п', q: 'к', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', w: 'в', x: 'х', y: 'й', z: 'з',
+};
+
+/**
+ * Oʻzbekcha (lotin) ismni ruscha yozuvga oʻtkazadi: "Asadbek Rakhimov" → "Асадбек Рахимов".
+ * Kirillcha yozilgan ism oʻzgarmaydi.
+ */
+export function toCyrillic(name: string): string {
+  if (!/[a-z]/i.test(name)) return name;
+  return name
+    .split(/(\s+|-)/)
+    .map((word) => {
+      let out = word;
+      for (const [re, cyr] of CYR_PAIRS) out = out.replace(re, (m) => (m[0] === m[0].toUpperCase() ? cyr.toUpperCase() : cyr));
+      out = out.replace(/[a-z]/gi, (ch) => {
+        const cyr = CYR_SINGLE[ch.toLowerCase()];
+        return cyr ? (ch === ch.toUpperCase() ? cyr.toUpperCase() : cyr) : ch;
+      });
+      return out.replace(new RegExp(APOS, 'g'), 'ъ');
+    })
+    .join('');
+}

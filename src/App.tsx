@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AdminSidebar } from './components/admin/AdminSidebar';
+import { AdminWelcome } from './components/admin/AdminWelcome';
 import { AuthPage } from './components/auth/AuthPage';
 
 import { Footer } from './components/layout/Footer';
@@ -44,6 +45,13 @@ export default function App() {
   const admin = isAdminRoute(route);
   const isAdmin = session?.user.role === 'admin';
   const firstRender = useRef(true);
+  // Admin kirganda bir marta salom koʻrsatiladi; chiqib qayta kirsa — yana
+  const [welcomedId, setWelcomedId] = useState<string | null>(null);
+  const userId = session?.user.id ?? null;
+  useEffect(() => {
+    if (!userId) setWelcomedId(null);
+  }, [userId]);
+  const finishWelcome = useCallback(() => setWelcomedId(userId), [userId]);
 
   // Sahifa almashganda: yorliq sarlavhasi yangilanadi va fokus asosiy qismga oʻtadi
   // (ekran oʻquvchisi foydalanuvchisi yangi sahifaga oʻtganini biladi).
@@ -59,6 +67,7 @@ export default function App() {
   if (admin && isAdmin) {
     return (
       <SidebarProvider>
+        {welcomedId !== userId && <AdminWelcome name={session?.user.fullName} onDone={finishWelcome} />}
         <SkipLink />
         <AdminSidebar route={route} navigate={navigate} />
         <SidebarInset id="main" tabIndex={-1} className="outline-none">

@@ -185,6 +185,8 @@ export const RU: Record<string, string> = {
   'Emailni ism@gmail.com koʻrinishida yozing yoki boʻsh qoldiring.': 'Введите email в формате name@gmail.com или оставьте поле пустым.',
   'Ariza qabul qilinganda va toʻlov muddati oʻtganda shu manzilga xat keladi.': 'На этот адрес придёт письмо, когда заявку примут и если пропущен срок оплаты.',
   'Oʻquvchiga xat yuborildi': 'Ученику отправлено письмо',
+  'Assalomu alaykum!': 'Добрый день!',
+  'Assalomu alaykum, {name}!': 'Добрый день, {name}!',
   'Toʻlov muddati oʻtgan oʻquvchilarga eslatma yuborildi: {n}': 'Напоминание о просроченной оплате отправлено ученикам: {n}',
   'Oʻquvchiga xat yuborilmadi. Pochta sozlamalarini tekshiring.': 'Письмо ученику не отправлено. Проверьте настройки почты.',
   'Ism va familiya': 'Имя и фамилия',
