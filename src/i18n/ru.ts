@@ -196,12 +196,7 @@ export const RU: Record<string, string> = {
   '{course} kursi boʻyicha administrator {phone} raqamiga qoʻngʻiroq qiladi.': 'Администратор позвонит по курсу {course} на номер {phone}.',
   'Kabinetga oʻtish': 'Перейти в кабинет',
   'Yana bir kursga yozilish': 'Записаться ещё на курс',
-  'Kabinet ochasizmi?': 'Открыть личный кабинет?',
-  'Kabinetda davomat va toʻlov sanalarini koʻrasiz. Ism va telefon allaqachon bor, faqat parol oʻylab toping.':
-    'В кабинете видно посещаемость и даты оплаты. Имя и телефон уже есть — осталось придумать пароль.',
   'Kamida 6 ta belgi': 'Не менее 6 символов',
-  'Kabinetni ochish': 'Открыть кабинет',
-  'Kirish sahifasiga oʻtish': 'Перейти на страницу входа',
   'Parol kamida 6 ta belgidan iborat boʻlsin.': 'Пароль должен содержать не менее 6 символов.',
   'Telefon raqamini kiriting.': 'Введите номер телефона.',
 
@@ -211,17 +206,10 @@ export const RU: Record<string, string> = {
     'Войдите с учётной записью администратора, чтобы управлять группами, посещаемостью и платежами.',
   'Yozilgan kurslaringiz, davomatingiz va keyingi toʻlov sanasi shu yerda.': 'Здесь ваши курсы, посещаемость и дата следующей оплаты.',
   'Hisobga kirish': 'Вход в аккаунт',
-  'Yangi hisob': 'Новый аккаунт',
   'Administrator login va paroli.': 'Логин и пароль администратора.',
-  'Telefon raqami yoki email va parol.': 'Номер телефона или email и пароль.',
-  'Bir daqiqa: ism, telefon va parol.': 'Одна минута: имя, телефон и пароль.',
   'Siz oʻquvchi hisobi bilan kirgansiz. Bu boʻlim faqat administrator uchun.': 'Вы вошли как ученик. Этот раздел только для администратора.',
-  'Kirish yoki roʻyxatdan oʻtish': 'Вход или регистрация',
-  'Roʻyxatdan oʻtish': 'Регистрация',
   'Login va parolni kiriting.': 'Введите логин и пароль.',
   'Telefon raqami yoki email': 'Номер телефона или email',
-  'Tanlasangiz, ariza ham yuboriladi.': 'Если выберете, заявка тоже будет отправлена.',
-  'Hozircha tanlamayman': 'Пока не выбираю',
 
   /* ---------- Kabinet ---------- */
   'Salom, {name}': 'Здравствуйте, {name}',
@@ -326,8 +314,6 @@ export const RU: Record<string, string> = {
   'Oʻquvchi qoʻshish': 'Добавить ученика',
   'Ism-familiya': 'Имя и фамилия',
   'Kabinet paroli': 'Пароль от кабинета',
-  'Boʻsh qoldirilsa, parol 123456 boʻladi. Oʻquvchi uni kabinetga kirish uchun ishlatadi.':
-    'Если оставить пустым, пароль будет 123456. Ученик использует его для входа в кабинет.',
   'Hozircha guruhsiz': 'Пока без группы',
   '{name}ni oʻchirasizmi?': 'Удалить ученика {name}?',
   'Oʻquvchining toʻlov va davomat yozuvlari ham butunlay oʻchadi.': 'Платежи и посещаемость ученика тоже будут удалены безвозвратно.',
@@ -431,8 +417,6 @@ export const RU: Record<string, string> = {
   '{name} arizasi butunlay oʻchiriladi.': 'Заявка {name} будет удалена безвозвратно.',
   'Ariza oʻchirildi': 'Заявка удалена',
   'Arizani qabul qilish': 'Принять заявку',
-  'Agar bu raqam bilan kabinet boʻlmasa, u avtomatik ochiladi. Boshlangʻich parol: 123456.':
-    'Если кабинета с этим номером нет, он откроется автоматически. Начальный пароль: 123456.',
   '{course}, arizadagi kurs': '{course}, курс из заявки',
   'Yangi ariza yoʻq': 'Новых заявок нет',
   'Saytdagi «Kursga yozilish» formasi orqali kelgan arizalar shu yerda chiqadi.': 'Здесь появятся заявки из формы «Записаться на курс» на сайте.',
@@ -482,4 +466,55 @@ export const RU: Record<string, string> = {
     'Аккаунт создан, но для входа нужно подтвердить email. Администратору нужно отключить «Confirm email» в Supabase.',
   'Server bilan aloqa yoʻq. Internetni tekshirib, qayta urinib koʻring.':
     'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.',
+
+  /* ---------- Profil ---------- */
+  'Profil': 'Профиль',
+  'Admin panelga kirish maʼlumotlari': 'Данные для входа в админ-панель',
+  'Asosiy maʼlumotlar': 'Основные данные',
+  'Ism': 'Имя',
+  'Ismingizni yozing.': 'Укажите имя.',
+  'Saytga shu email yoki «admin» bilan kirasiz.': 'Для входа на сайт используйте этот email или «admin».',
+  'Parolni almashtirish': 'Смена пароля',
+  'Yangi parol': 'Новый пароль',
+  'Yangi parolni takrorlang': 'Повторите новый пароль',
+  'Parolni oʻzgartirmasangiz, bu maydonlarni boʻsh qoldiring.': 'Если пароль менять не нужно, оставьте эти поля пустыми.',
+  'Parollar bir xil emas.': 'Пароли не совпадают.',
+  'Joriy parol': 'Текущий пароль',
+  'Oʻzgarishlarni tasdiqlash uchun hozirgi parolingiz.': 'Ваш нынешний пароль — для подтверждения изменений.',
+  'Oʻzgarishni tasdiqlash uchun joriy parolni kiriting.': 'Введите текущий пароль, чтобы подтвердить изменения.',
+  'Oʻzgarishlarni saqlash': 'Сохранить изменения',
+  'Profil saqlandi': 'Профиль сохранён',
+  'Email notoʻgʻri (masalan: ism@gmail.com)': 'Неверный email (например: name@gmail.com)',
+  'Joriy parol notoʻgʻri': 'Неверный текущий пароль',
+  'Bu email boshqa hisobda ishlatilgan': 'Этот email уже используется в другом аккаунте',
+  'Sessiya tugagan. Qaytadan kiring.': 'Сессия истекла. Войдите заново.',
+  'Yangi parol joriy paroldan farq qilishi kerak': 'Новый пароль должен отличаться от текущего',
+  'Emailni tasdiqlang': 'Подтвердите email',
+  '{email} manziliga xat yuborildi. Xatdagi havolani bosing — shundan keyin yangi email bilan kirasiz. Unga qadar hozirgi email ishlaydi.':
+    'На адрес {email} отправлено письмо. Перейдите по ссылке из письма — после этого входите с новым email. До тех пор работает текущий.',
+  'Ism kiritilmagan': 'Не указано имя',
+  'Email kiritilmagan': 'Не указан email',
+
+  /* ---------- Kabinetni administrator ochadi ---------- */
+  'Avval «Guruhlar» boʻlimida guruh yarating.': 'Сначала создайте группу в разделе «Группы».',
+  '{phone} raqami bilan kabinet allaqachon bor. Oʻquvchi oʻz login va paroli bilan kiradi.':
+    'Кабинет с номером {phone} уже есть. Ученик входит со своими логином и паролем.',
+  'Qabul qilinganda oʻquvchiga kabinet ochiladi. Login — {phone}, parolni siz berasiz.':
+    'При приёме ученику откроется кабинет. Логин — {phone}, пароль задаёте вы.',
+  'Kamida 6 ta belgi. Login — oʻquvchining telefon raqami.': 'Не менее 6 символов. Логин — номер телефона ученика.',
+  'Yaratish': 'Сгенерировать',
+  'Kabinet ochildi': 'Кабинет открыт',
+  'Nusxa olindi': 'Скопировано',
+  'Nusxa olish': 'Скопировать',
+  'Tayyor': 'Готово',
+  'Bu maʼlumotlarni oʻquvchiga bering. Parolni hozir yozib oling yoki nusxa oling — u boshqa joyda koʻrinmaydi.':
+    'Передайте эти данные ученику. Запишите или скопируйте пароль сейчас — больше он нигде не показывается.',
+  'Login — telefon raqamingiz. Parolni administrator beradi.': 'Логин — ваш номер телефона. Пароль выдаёт администратор.',
+  'Kabinetingiz hali yoʻqmi? Kursga ariza qoldiring — administrator arizani qabul qilgach, kabinet ochib, login va parol beradi.':
+    'Ещё нет кабинета? Оставьте заявку на курс — после её принятия администратор откроет кабинет и выдаст логин и пароль.',
+  'Ariza qoldirish': 'Оставить заявку',
+  'Arizangiz qabul qilingach, administrator sizga shaxsiy kabinet ochadi va kirish uchun login va parol beradi.':
+    'Когда заявку примут, администратор откроет вам личный кабинет и выдаст логин и пароль для входа.',
+  'Bu hisob uchun kabinet ochilmagan. Kursga ariza qoldiring — administrator kabinet ochib, login va parol beradi.':
+    'Для этого аккаунта кабинет не открыт. Оставьте заявку на курс — администратор откроет кабинет и выдаст логин и пароль.',
 };

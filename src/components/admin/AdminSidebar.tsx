@@ -1,4 +1,4 @@
-import { CalendarCheck, Globe, Inbox, LayoutDashboard, LogOut, UserRound, UsersRound, Wallet, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Globe, Inbox, LayoutDashboard, LogOut, UserCog, UserRound, UsersRound, Wallet, type LucideIcon } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -79,6 +79,14 @@ export function AdminSidebar({ route, navigate }: { route: Route; navigate: (r: 
 
       <SidebarFooter>
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={route === 'admin-profil'} tooltip={t('Profil')}>
+              <a href="#admin-profil" aria-current={route === 'admin-profil' ? 'page' : undefined} onClick={close}>
+                <UserCog />
+                <span>{t('Profil')}</span>
+              </a>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip={t('Saytga oʻtish')}>
               <a href="#kurslar" onClick={close}>

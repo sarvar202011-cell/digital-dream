@@ -4,6 +4,7 @@ import { AttendanceTab } from './AttendanceTab';
 import { DashboardTab } from './DashboardTab';
 import { GroupsTab } from './GroupsTab';
 import { PaymentsTab } from './PaymentsTab';
+import { ProfileTab } from './ProfileTab';
 import { StudentsTab } from './StudentsTab';
 
 interface Props {
@@ -24,6 +25,7 @@ export default function AdminPanel({ route, navigate }: Props) {
       {route === 'admin-davomat' && <AttendanceTab />}
       {route === 'admin-tolovlar' && <PaymentsTab />}
       {route === 'admin-arizalar' && <ApplicationsTab />}
+      {route === 'admin-profil' && <ProfileTab />}
     </>
   );
 }

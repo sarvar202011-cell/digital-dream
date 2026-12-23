@@ -13,9 +13,9 @@
    ===================================================================== */
 
 import type {
-  Application, ApplicationPayload, ApplicationStatus, AttendanceFilter, AttendanceRecord,
+  AcceptApplicationPayload, AcceptApplicationResult, AccountUpdatePayload, AccountUpdateResult, Application, ApplicationPayload, ApplicationStatus, AttendanceFilter, AttendanceRecord,
   AttendanceSavePayload, AuthSession, Course, DashboardStats, Group, GroupPayload, LoginPayload,
-  NewStudentPayload, Payment, PaymentFilter, PaymentPayload, RegisterPayload, RevenuePoint,
+  NewStudentPayload, Payment, PaymentFilter, PaymentPayload, RevenuePoint,
   StudentCabinet, User,
 } from '../types';
 import { t } from '../i18n';
@@ -99,7 +99,8 @@ const localizeCourse = (c: Course): Course => ({
 export const api = {
   auth: {
     login: (p: LoginPayload) => request<AuthSession>('POST', '/auth/login', p),
-    register: (p: RegisterPayload) => request<AuthSession>('POST', '/auth/register', p),
+    /** Administrator ismi, emaili va parolini oʻzgartirish (joriy parol bilan tasdiqlanadi). */
+    updateAccount: (p: AccountUpdatePayload) => request<AccountUpdateResult>('PATCH', '/auth/account', p),
     /** Supabase sessiyasini yopish (boshqa rejimlarda token shunchaki unutiladi). */
     logout: async (): Promise<void> => {
       if (USE_SUPABASE) await (await supabaseLayer()).signOut();
@@ -165,9 +166,9 @@ export const api = {
     create: (p: ApplicationPayload) => request<Application>('POST', '/applications', p),
     setStatus: (id: string, status: ApplicationStatus) =>
       request<Application>('PATCH', `/applications/${id}`, { status }),
-    /** Arizani qabul qilish: oʻquvchi yaratiladi (yoki topiladi) va guruhga qoʻshiladi. */
-    accept: (id: string, groupId: string) =>
-      request<{ application: Application; student: User }>('POST', `/applications/${id}/accept`, { groupId }),
+    /** Arizani qabul qilish: oʻquvchi topiladi yoki (parol berilsa) yangi kabinet ochiladi, keyin guruhga qoʻshiladi. */
+    accept: (id: string, p: AcceptApplicationPayload) =>
+      request<AcceptApplicationResult>('POST', `/applications/${id}/accept`, p),
     remove: (id: string) => request<void>('DELETE', `/applications/${id}`),
   },
 

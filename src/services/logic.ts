@@ -14,8 +14,13 @@ import { ApiError, type HttpMethod } from './errors';
 /** Parolning eng kam uzunligi (Supabase Auth talabi bilan bir xil). */
 export const MIN_PASSWORD = 6;
 
-/** Admin parol kiritmasa, oʻquvchiga beriladigan boshlangʻich parol. */
-export const DEFAULT_STUDENT_PASSWORD = '123456';
+/** Oʻquvchiga beriladigan tasodifiy parol: oʻxshash belgilar (0/o, 1/l/i) ishlatilmaydi. */
+export function generatePassword(length = 8): string {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const bytes = new Uint32Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+}
 
 /** Xato xabari foydalanuvchi tilida qaytariladi (kalit — oʻzbekcha matn). */
 export function fail(status: number, message: string): never {
@@ -37,6 +42,13 @@ export function ensurePhone(value: unknown): string {
 export function ensurePassword(value: unknown): string {
   const s = typeof value === 'string' ? value : '';
   if (s.length < MIN_PASSWORD) fail(400, 'Parol kamida 6 ta belgidan iborat boʻlsin');
+  return s;
+}
+
+/** Email manzilni tekshiradi va kichik harflarga oʻtkazadi. */
+export function ensureEmail(value: unknown): string {
+  const s = requireText(value, 'Email').toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) fail(400, 'Email notoʻgʻri (masalan: ism@gmail.com)');
   return s;
 }
 

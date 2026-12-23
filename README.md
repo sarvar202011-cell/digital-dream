@@ -54,7 +54,10 @@ VITE_SUPABASE_ANON_KEY=eyJ...
 Administrator saytga `admin` yoki oʻz emaili bilan kiradi. Oʻquvchilar telefon raqami bilan
 kiradi: Supabase Auth da ularga `998XXXXXXXXX@digitaldream.uz` koʻrinishidagi texnik email
 beriladi (xat yuborilmaydi). Supabase bu domenni rad etsa, `VITE_SUPABASE_AUTH_DOMAIN` bering.
-Parol kamida 6 ta belgi; admin parol kiritmasa, oʻquvchi paroli `123456`.
+Saytda roʻyxatdan oʻtish yoʻq: oʻquvchi faqat ariza qoldiradi. Kabinetni administrator ochadi —
+arizani qabul qilganda yoki oʻquvchini qoʻshganda parol beradi (kamida 6 ta belgi), login — telefon
+raqami. Bazada buni `student_invites` jadvali va `handle_new_user` triggeri taʼminlaydi: administrator
+taklif qilmagan raqamga kabinet ochilmaydi.
 
 ## Oʻz REST backendiga ulash
 

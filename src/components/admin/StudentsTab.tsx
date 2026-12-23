@@ -13,9 +13,11 @@ import { useApi } from '../../hooks/useApi';
 import { api } from '../../services/api';
 import type { Group, PaymentStatus, User } from '../../types';
 import { formatDate } from '../../utils/date';
-import { errorMessage, PAYMENT_STATUS_LABEL } from '../../utils/format';
+import { MIN_PASSWORD } from '../../services/logic';
+import { errorMessage, formatPhone, PAYMENT_STATUS_LABEL } from '../../utils/format';
 import { ChoiceList } from '../ChoiceList';
 import { Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, Loading, PageHeader, PaymentBadge, SimpleSelect, useConfirm } from '../common';
+import { CredentialsDialog, StudentPasswordField, type Credentials } from './StudentCredentials';
 import { useAdminData } from './useAdminData';
 import { t } from '@/i18n';
 
@@ -27,10 +29,15 @@ const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
 
 /* ---------- Yangi oʻquvchi oynasi ---------- */
-function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; groups: Group[]; onSaved: () => void; onClose: () => void }) {
+function StudentDialog({ open, groups, onSaved, onClose }: {
+  open: boolean;
+  groups: Group[];
+  onSaved: (credentials: Credentials) => void;
+  onClose: () => void;
+}) {
   const notify = useToast();
   const [form, setForm] = useState({ fullName: '', phone: '', email: '', password: '', groupId: NO_GROUP });
-  const [errors, setErrors] = useState<{ fullName?: string; phone?: string }>({});
+  const [errors, setErrors] = useState<{ fullName?: string; phone?: string; password?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -39,20 +46,21 @@ function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; grou
     const next: typeof errors = {};
     if (form.fullName.trim().length < 3) next.fullName = t('Ism va familiyani toʻliq yozing.');
     if (!form.phone.trim()) next.phone = t('Telefon raqamini kiriting.');
+    if (form.password.trim().length < MIN_PASSWORD) next.password = t('Parol kamida 6 ta belgidan iborat boʻlsin.');
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true);
     setServerError(null);
     try {
-      await api.students.create({
+      const student = await api.students.create({
         fullName: form.fullName,
         phone: form.phone,
         email: form.email || undefined,
-        password: form.password || undefined,
+        password: form.password.trim(),
         groupId: form.groupId === NO_GROUP ? undefined : form.groupId,
       });
       notify(t('Oʻquvchi qoʻshildi'));
-      onSaved();
+      onSaved({ fullName: student.fullName, phone: formatPhone(student.phone), password: form.password.trim() });
     } catch (error) {
       setServerError(errorMessage(error));
     } finally {
@@ -93,20 +101,7 @@ function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; grou
             <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} {...fieldAria('s-email')} />
           </FormField>
         </div>
-        <FormField
-          id="s-password"
-          label={t('Kabinet paroli')}
-          optional
-          description={t('Boʻsh qoldirilsa, parol 123456 boʻladi. Oʻquvchi uni kabinetga kirish uchun ishlatadi.')}
-        >
-          <Input
-            type="password"
-            autoComplete="new-password"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-            {...fieldAria('s-password', null, true)}
-          />
-        </FormField>
+        <StudentPasswordField id="s-password" value={form.password} error={errors.password} onChange={(v) => setForm({ ...form, password: v })} />
         <FormField id="s-group" label={t('Guruh')} optional>
           <SimpleSelect
             id="s-group"
@@ -136,6 +131,7 @@ export function StudentsTab() {
   const [statusFilter, setStatusFilter] = useState<PaymentStatus | typeof ALL>(ALL);
   const [adding, setAdding] = useState(false);
   const [addKey, setAddKey] = useState(0);
+  const [credentials, setCredentials] = useState<Credentials | null>(null);
   const [assign, setAssign] = useState<{ student: User; groupId: string } | null>(null);
   const [assignShown, setAssignShown] = useState<User | null>(null);
 
@@ -349,11 +345,13 @@ export function StudentsTab() {
         open={adding}
         groups={data.groups}
         onClose={() => setAdding(false)}
-        onSaved={() => {
+        onSaved={(c) => {
           setAdding(false);
+          setCredentials(c);
           reload();
         }}
       />
+      <CredentialsDialog value={credentials} onClose={() => setCredentials(null)} />
 
       <FormDialog
         open={!!assign}

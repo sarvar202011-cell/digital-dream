@@ -10,8 +10,8 @@
 
 import { createClient, type AuthError, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
 import type {
-  Application, ApplicationPayload, ApplicationStatus, AttendanceRecord, AttendanceSavePayload, AuthSession,
-  Course, Group, GroupPayload, LoginPayload, NewStudentPayload, Payment, PaymentPayload, RegisterPayload,
+  AcceptApplicationPayload, AcceptApplicationResult, AccountUpdatePayload, AccountUpdateResult, Application, ApplicationPayload, ApplicationStatus, AttendanceRecord, AttendanceSavePayload, AuthSession,
+  Course, Group, GroupPayload, LoginPayload, NewStudentPayload, Payment, PaymentPayload,
   StudentCabinet, User,
 } from '../types';
 import { COURSES } from '../data/mockData';
@@ -20,7 +20,7 @@ import { today } from '../utils/date';
 import { phoneKey } from '../utils/format';
 import { ApiError, type HttpMethod } from './errors';
 import {
-  computeDashboard, computeRevenue, createRouter, DEFAULT_STUDENT_PASSWORD, ensurePassword, ensurePhone, fail,
+  computeDashboard, computeRevenue, createRouter, ensureEmail, ensurePassword, ensurePhone, fail,
   normalizeGroup, normalizePayment, paidNow, requireText, withStatus,
 } from './logic';
 
@@ -194,16 +194,14 @@ async function findStudentByPhone(phone: string): Promise<User | null> {
 }
 
 /**
- * Supabase Auth da hisob ochadi; profil bazadagi trigger orqali yaratiladi.
- * `asCurrentUser` — roʻyxatdan oʻtgan kishi darhol tizimga kiradi (saytdagi forma);
- * aks holda admin sessiyasi saqlanib qoladi (admin panel).
+ * Administrator oʻquvchiga kabinet ochadi. Avval shu raqamga "taklif" yoziladi (faqat admin
+ * yoza oladi): baza triggeri taklifsiz hisobga profil bermaydi, shuning uchun saytdan
+ * yoki API orqali oʻzicha roʻyxatdan oʻtib boʻlmaydi. Profil trigger orqali yaratiladi.
  */
-async function signUpStudent(
-  p: { fullName: string; phone: string; email?: string; password: string },
-  asCurrentUser: boolean,
-): Promise<{ id: string; token: string }> {
-  const client = asCurrentUser ? sb : getSignupClient();
-  const { data, error } = await client.auth.signUp({
+async function createStudentAccount(p: { fullName: string; phone: string; email?: string; password: string }): Promise<string> {
+  must(await sb.from('student_invites').upsert({ phone_key: phoneKey(p.phone) }));
+  // Alohida mijoz: admin sessiyasi oʻquvchinikiga almashib qolmasligi uchun
+  const { data, error } = await getSignupClient().auth.signUp({
     email: authEmailForPhone(p.phone),
     password: p.password,
     options: { data: { full_name: p.fullName, phone: p.phone, email: p.email || '', created_at: today() } },
@@ -214,7 +212,7 @@ async function signUpStudent(
   if (!data.session) {
     fail(403, 'Hisob yaratildi, lekin kirish uchun email tasdiqlash kerak. Administrator Supabase da "Confirm email" ni oʻchirishi kerak.');
   }
-  return { id: data.user!.id, token: data.session?.access_token ?? '' };
+  return data.user!.id;
 }
 
 async function addToGroup(group: Group, studentId: string): Promise<Group> {
@@ -270,25 +268,67 @@ on('POST', '/auth/login', async ({ body }) => {
   if (!email || !password) fail(401, 'Login yoki parol notoʻgʻri');
   const { data, error } = await sb.auth.signInWithPassword({ email, password: String(password) });
   if (error) authError(error);
-  return { user: await getProfile(data.user.id), token: data.session.access_token } satisfies AuthSession;
+  const profileRow = must(await sb.from('profiles').select('*').eq('id', data.user.id).maybeSingle());
+  if (!profileRow) {
+    // Administrator ochmagan hisob: kabinet yoʻq
+    await sb.auth.signOut({ scope: 'local' });
+    fail(403, 'Bu hisob uchun kabinet ochilmagan. Kursga ariza qoldiring — administrator kabinet ochib, login va parol beradi.');
+  }
+  let user = toUser(profileRow);
+  // Administrator emailni almashtirib, xatdagi havolani bosgan boʻlsa — profilga ham yoziladi
+  const authEmail = data.user.email?.toLowerCase();
+  if (user.role === 'admin' && authEmail && authEmail !== user.email?.toLowerCase()) {
+    const synced = await sb.from('profiles').update({ email: authEmail }).eq('id', user.id).select().single();
+    if (!synced.error) user = toUser(synced.data);
+  }
+  return { user, token: data.session.access_token } satisfies AuthSession;
 });
 
-on('POST', '/auth/register', async ({ body }) => {
-  const p = body as RegisterPayload;
-  const fullName = requireText(p.fullName, 'Ism-familiya');
-  const phone = ensurePhone(p.phone);
-  const password = ensurePassword(p.password);
-  if (p.courseId) findCourse(p.courseId);
-  const { id, token } = await signUpStudent({ fullName, phone, email: p.email?.trim(), password }, true);
-  if (p.courseId) {
-    must(
-      await sb.from('applications').insert({
-        id: crypto.randomUUID(), full_name: fullName, phone, course_id: p.courseId,
-        comment: p.comment?.trim() || null, user_id: id, created_at: today(), status: 'yangi',
-      }),
-    );
+on('PATCH', '/auth/account', async ({ body }) => {
+  const p = body as AccountUpdatePayload;
+  const { data: current, error: userError } = await sb.auth.getUser();
+  if (userError || !current.user?.email) fail(401, 'Sessiya tugagan. Qaytadan kiring.');
+  const authUser = current.user;
+  const profile = await getProfile(authUser.id);
+  // Oʻquvchilarning kirish emaili texnik (telefon raqamidan) — uni oʻzgartirish kirishni buzadi
+  if (profile.role !== 'admin') fail(403, 'Bu amal uchun ruxsat yoʻq');
+
+  const fullName = requireText(p.fullName, 'Ism');
+  const email = ensureEmail(p.email);
+  const newPassword = p.newPassword ? ensurePassword(p.newPassword) : undefined;
+
+  // Joriy parolni tekshirish: shu parol bilan qayta kiriladi
+  const reauth = await sb.auth.signInWithPassword({ email: authUser.email!, password: String(p.currentPassword ?? '') });
+  if (reauth.error) {
+    if (reauth.error.code === 'invalid_credentials') fail(401, 'Joriy parol notoʻgʻri');
+    authError(reauth.error);
   }
-  return { user: await getProfile(id), token } satisfies AuthSession;
+
+  const changes: { email?: string; password?: string } = {};
+  if (email !== authUser.email!.toLowerCase()) changes.email = email;
+  if (newPassword) changes.password = newPassword;
+  let emailPending = false;
+  if (changes.email || changes.password) {
+    // Parol darhol oʻzgaradi. Email esa Supabase yuborgan xatdagi havola bosilgach oʻzgaradi
+    // (profildagi email keyingi kirishda yangilanadi — /auth/login ga qarang).
+    const { data, error } = await sb.auth.updateUser(changes, { emailRedirectTo: window.location.origin });
+    if (error) {
+      if (error.code === 'email_exists') fail(409, 'Bu email boshqa hisobda ishlatilgan');
+      if (error.code === 'same_password') fail(400, 'Yangi parol joriy paroldan farq qilishi kerak');
+      authError(error);
+    }
+    emailPending = Boolean(changes.email && data.user?.email?.toLowerCase() !== email);
+  }
+
+  const row = one(
+    await sb
+      .from('profiles')
+      .update({ full_name: fullName, ...(changes.email && !emailPending ? { email } : {}) })
+      .eq('id', authUser.id)
+      .select()
+      .single(),
+  );
+  return { user: toUser(row), emailPending } satisfies AccountUpdateResult;
 });
 
 /* ----- Kurslar (matnlar koddagi lugʻat bilan tarjima qilinadi) ----- */
@@ -307,10 +347,10 @@ on('POST', '/users', async ({ body }) => {
   const p = body as NewStudentPayload;
   const fullName = requireText(p.fullName, 'Ism-familiya');
   const phone = ensurePhone(p.phone);
-  const password = p.password?.trim() ? ensurePassword(p.password.trim()) : DEFAULT_STUDENT_PASSWORD;
+  const password = ensurePassword(p.password?.trim());
   if (await findStudentByPhone(phone)) fail(409, PHONE_TAKEN);
   const group = p.groupId ? await getGroup(p.groupId) : null;
-  const { id } = await signUpStudent({ fullName, phone, email: p.email?.trim(), password }, false);
+  const id = await createStudentAccount({ fullName, phone, email: p.email?.trim(), password });
   if (group) await addToGroup(group, id);
   return getProfile(id);
 });
@@ -489,7 +529,8 @@ on('POST', '/applications/:id/accept', async ({ params, body }) => {
   const appRow = must(await sb.from('applications').select('*').eq('id', params.id).maybeSingle());
   if (!appRow) fail(404, 'Ariza topilmadi');
   const app = toApplication(appRow);
-  const group = await getGroup(String((body as { groupId?: string }).groupId ?? ''));
+  const payload = body as AcceptApplicationPayload;
+  const group = await getGroup(String(payload.groupId ?? ''));
 
   let student: User | null = null;
   if (app.userId) {
@@ -497,19 +538,17 @@ on('POST', '/applications/:id/accept', async ({ params, body }) => {
     student = row ? toUser(row) : null;
   }
   student ??= await findStudentByPhone(app.phone);
+  const created = !student;
   if (!student) {
-    const { id } = await signUpStudent(
-      { fullName: app.fullName, phone: app.phone, password: DEFAULT_STUDENT_PASSWORD },
-      false,
-    );
-    student = await getProfile(id);
+    const password = ensurePassword(payload.password?.trim());
+    student = await getProfile(await createStudentAccount({ fullName: app.fullName, phone: app.phone, password }));
   }
 
   await addToGroup(group, student.id);
   const updated = one(
     await sb.from('applications').update({ status: 'qabul_qilindi', user_id: student.id }).eq('id', app.id).select().single(),
   );
-  return { application: toApplication(updated), student };
+  return { application: toApplication(updated), student, created } satisfies AcceptApplicationResult;
 });
 
 on('DELETE', '/applications/:id', async ({ params }) => {

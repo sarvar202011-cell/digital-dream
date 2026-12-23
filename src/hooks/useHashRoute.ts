@@ -11,11 +11,12 @@ export type Route =
   | 'admin-oquvchilar'
   | 'admin-davomat'
   | 'admin-tolovlar'
-  | 'admin-arizalar';
+  | 'admin-arizalar'
+  | 'admin-profil';
 
 const ROUTES: Route[] = [
   'kurslar', 'ariza', 'kabinet', 'kirish',
-  'admin', 'admin-guruhlar', 'admin-oquvchilar', 'admin-davomat', 'admin-tolovlar', 'admin-arizalar',
+  'admin', 'admin-guruhlar', 'admin-oquvchilar', 'admin-davomat', 'admin-tolovlar', 'admin-arizalar', 'admin-profil',
 ];
 
 const read = (): Route => {
@@ -58,4 +59,5 @@ export const ROUTE_TITLE: Record<Route, string> = {
   'admin-davomat': 'Davomat',
   'admin-tolovlar': 'Toʻlovlar',
   'admin-arizalar': 'Arizalar',
+  'admin-profil': 'Profil',
 };

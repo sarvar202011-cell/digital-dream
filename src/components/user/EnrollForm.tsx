@@ -1,14 +1,13 @@
 import { CircleCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '../../context/AuthContext';
 import type { Route } from '../../hooks/useHashRoute';
-import { api, ApiError } from '../../services/api';
-import { MIN_PASSWORD } from '../../services/logic';
+import { api } from '../../services/api';
 import type { Course } from '../../types';
 import { errorMessage, phoneKey } from '../../utils/format';
 import { CourseIcon } from '../CourseIcon';
@@ -31,10 +30,10 @@ const focusField = (root: HTMLElement | null, key: string) =>
 
 /**
  * Kursga yozilish arizasi: ism-familiya, telefon, kurs, izoh.
- * Yuborilgach, xohlasa shu maʼlumotlar bilan kabinet ochiladi (faqat parol soʻraladi).
+ * Kabinetni oʻquvchi oʻzi ochmaydi: administrator arizani qabul qilgach, login va parol beradi.
  */
 export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
-  const { session, register } = useAuth();
+  const { session } = useAuth();
   const student = session?.user.role === 'student' ? session.user : null;
   const [form, setForm] = useState({ ...EMPTY, fullName: student?.fullName ?? '', phone: student?.phone ?? '', courseId: initialCourseId });
   const [errors, setErrors] = useState<Partial<Record<FormKey, string>>>({});
@@ -44,12 +43,6 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
   const doneRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [focusKey, setFocusKey] = useState<{ key: FormKey } | null>(null);
-
-  // Kabinet ochish (yuborilgandan keyin)
-  const [password, setPassword] = useState('');
-  const [accountError, setAccountError] = useState<string | null>(null);
-  const [accountBusy, setAccountBusy] = useState(false);
-  const [accountExists, setAccountExists] = useState(false);
 
   useEffect(() => {
     if (initialCourseId) setForm((f) => ({ ...f, courseId: initialCourseId }));
@@ -95,25 +88,6 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
     }
   };
 
-  const openAccount = async (e: FormEvent) => {
-    e.preventDefault();
-    if (password.length < MIN_PASSWORD) {
-      setAccountError(t('Parol kamida 6 ta belgidan iborat boʻlsin.'));
-      return;
-    }
-    setAccountBusy(true);
-    setAccountError(null);
-    try {
-      await register({ fullName: form.fullName, phone: form.phone, password });
-      navigate('kabinet');
-    } catch (error) {
-      setAccountError(errorMessage(error));
-      setAccountExists(error instanceof ApiError && error.status === 409);
-    } finally {
-      setAccountBusy(false);
-    }
-  };
-
   const selected = courses.find((c) => c.id === form.courseId);
 
   /* ---------- Yuborildi ---------- */
@@ -133,7 +107,12 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
           </p>
         </div>
 
-        {student ? (
+        {!student && (
+          <p className="mt-6 max-w-prose text-muted-foreground">
+            {t('Arizangiz qabul qilingach, administrator sizga shaxsiy kabinet ochadi va kirish uchun login va parol beradi.')}
+          </p>
+        )}
+        {student && (
           <div className="mt-10 flex flex-wrap gap-3">
             <Button onClick={() => navigate('kabinet')}>{t('Kabinetga oʻtish')}</Button>
             <Button
@@ -146,37 +125,6 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
               {t('Yana bir kursga yozilish')}
             </Button>
           </div>
-        ) : (
-          <Card className="mt-10">
-            <CardHeader>
-              <CardTitle className="text-lg"><h2>{t('Kabinet ochasizmi?')}</h2></CardTitle>
-              <CardDescription>
-                {t('Kabinetda davomat va toʻlov sanalarini koʻrasiz. Ism va telefon allaqachon bor, faqat parol oʻylab toping.')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={openAccount} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                <FormField id="new-password" label={t('Parol')} description={t('Kamida 6 ta belgi')} error={accountError} className="flex-1">
-                  <Input
-                    type="password"
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    {...fieldAria('new-password', accountError, true)}
-                  />
-                </FormField>
-                <Button type="submit" className="sm:mt-[30px]" disabled={accountBusy}>
-                  {accountBusy && <Spinner aria-hidden />}
-                  {t('Kabinetni ochish')}
-                </Button>
-              </form>
-              {accountExists && (
-                <p className="mt-3 text-sm">
-                  <a href="#kirish" className="font-medium underline underline-offset-4">{t('Kirish sahifasiga oʻtish')}</a>
-                </p>
-              )}
-            </CardContent>
-          </Card>
         )}
       </div>
     );

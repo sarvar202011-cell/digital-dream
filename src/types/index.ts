@@ -113,21 +113,42 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface RegisterPayload {
+/** Administrator oʻz kirish maʼlumotlarini oʻzgartiradi; joriy parol har doim soʻraladi. */
+export interface AccountUpdatePayload {
+  userId: string;
   fullName: string;
-  phone: string;
-  email?: string;
-  password: string;
-  courseId?: string;
-  comment?: string;
+  email: string;
+  /** Boʻsh boʻlsa, parol oʻzgarmaydi. */
+  newPassword?: string;
+  currentPassword: string;
+}
+
+export interface AccountUpdateResult {
+  user: User;
+  /** Yangi email tasdiqlash xatidagi havola bosilgach kuchga kiradi. */
+  emailPending: boolean;
 }
 
 export interface NewStudentPayload {
   fullName: string;
   phone: string;
   email?: string;
-  password?: string;
+  /** Kabinet paroli — administrator oʻzi beradi (login — telefon raqami). */
+  password: string;
   groupId?: string;
+}
+
+export interface AcceptApplicationPayload {
+  groupId: string;
+  /** Bu raqam bilan kabinet boʻlmasa, yangi kabinet paroli (majburiy). */
+  password?: string;
+}
+
+export interface AcceptApplicationResult {
+  application: Application;
+  student: User;
+  /** true — shu qabulda yangi kabinet ochildi (login va parolni oʻquvchiga berish kerak). */
+  created: boolean;
 }
 
 export type GroupPayload = Pick<Group, 'name' | 'courseId' | 'teacher' | 'schedule'>;

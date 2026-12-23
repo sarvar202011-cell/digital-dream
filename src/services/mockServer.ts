@@ -5,16 +5,16 @@
    ===================================================================== */
 
 import type {
-  Application, ApplicationPayload, ApplicationStatus, AttendanceSavePayload, AuthSession,
+  AcceptApplicationPayload, AcceptApplicationResult, AccountUpdatePayload, Application, ApplicationPayload, ApplicationStatus, AttendanceSavePayload, AuthSession,
   Group, GroupPayload, LoginPayload, NewStudentPayload, Payment, PaymentPayload,
-  RegisterPayload, StudentCabinet, User,
+  StudentCabinet, User,
 } from '../types';
 import { createSeed, SEED_VERSION, type MockDB, type UserRecord } from '../data/mockData';
 import { today } from '../utils/date';
 import { phoneKey, uid } from '../utils/format';
 import type { HttpMethod } from './errors';
 import {
-  computeDashboard, computeRevenue, createRouter, DEFAULT_STUDENT_PASSWORD, ensurePassword, ensurePhone, fail,
+  computeDashboard, computeRevenue, createRouter, ensureEmail, ensurePassword, ensurePhone, fail,
   normalizeGroup, normalizePayment, paidNow, requireText, withStatus,
 } from './logic';
 
@@ -59,6 +59,7 @@ function findOr404<T extends { id: string }>(list: T[], id: string, what: string
 }
 
 function createStudent(p: { fullName: string; phone: string; email?: string; password?: string }): UserRecord {
+  const password = ensurePassword(p.password?.trim());
   const phone = ensurePhone(p.phone);
   if (db.users.some((u) => phoneKey(u.phone) === phoneKey(phone))) {
     fail(409, 'Bu telefon raqami bilan foydalanuvchi allaqachon mavjud');
@@ -70,7 +71,7 @@ function createStudent(p: { fullName: string; phone: string; email?: string; pas
     email: p.email?.trim() || undefined,
     role: 'student',
     createdAt: today(),
-    password: p.password?.trim() ? ensurePassword(p.password.trim()) : DEFAULT_STUDENT_PASSWORD,
+    password,
   };
   db.users.push(user);
   return user;
@@ -107,18 +108,19 @@ on('POST', '/auth/login', ({ body }) => {
   return session(user!);
 });
 
-on('POST', '/auth/register', ({ body }) => {
-  const p = body as RegisterPayload;
-  ensurePassword(p.password);
-  const user = createStudent(p);
-  if (p.courseId) {
-    findOr404(db.courses, p.courseId, 'Kurs');
-    db.applications.push({
-      id: uid('ap'), fullName: user.fullName, phone: user.phone, courseId: p.courseId,
-      comment: p.comment?.trim() || undefined, userId: user.id, createdAt: today(), status: 'yangi',
-    });
+on('PATCH', '/auth/account', ({ body }) => {
+  const p = body as AccountUpdatePayload;
+  const user = findOr404(db.users, String(p.userId ?? ''), 'Foydalanuvchi');
+  if (user.role !== 'admin') fail(403, 'Bu amal uchun ruxsat yoʻq');
+  if (user.password !== p.currentPassword) fail(401, 'Joriy parol notoʻgʻri');
+  const fullName = requireText(p.fullName, 'Ism');
+  const email = ensureEmail(p.email);
+  const newPassword = p.newPassword ? ensurePassword(p.newPassword) : null;
+  if (db.users.some((u) => u.id !== user.id && u.email?.toLowerCase() === email)) {
+    fail(409, 'Bu email boshqa hisobda ishlatilgan');
   }
-  return session(user);
+  Object.assign(user, { fullName, email }, newPassword ? { password: newPassword } : {});
+  return { user: publicUser(user), emailPending: false };
 });
 
 /* ----- Kurslar ----- */
@@ -289,14 +291,14 @@ on('PATCH', '/applications/:id', ({ params, body }) => {
 on('POST', '/applications/:id/accept', ({ params, body }) => {
   const app = findOr404(db.applications, params.id, 'Ariza');
   const group = findOr404(db.groups, String((body as { groupId?: string }).groupId ?? ''), 'Guruh');
+  const existing =
+    db.users.find((u) => u.id === app.userId) ?? db.users.find((u) => phoneKey(u.phone) === phoneKey(app.phone));
   const student =
-    db.users.find((u) => u.id === app.userId) ??
-    db.users.find((u) => phoneKey(u.phone) === phoneKey(app.phone)) ??
-    createStudent({ fullName: app.fullName, phone: app.phone });
+    existing ?? createStudent({ fullName: app.fullName, phone: app.phone, password: (body as AcceptApplicationPayload).password });
   if (!group.studentIds.includes(student.id)) group.studentIds.push(student.id);
   app.status = 'qabul_qilindi';
   app.userId = student.id;
-  return { application: app, student: publicUser(student) };
+  return { application: app, student: publicUser(student), created: !existing } satisfies AcceptApplicationResult;
 });
 
 on('DELETE', '/applications/:id', ({ params }) => {

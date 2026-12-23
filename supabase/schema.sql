@@ -83,6 +83,13 @@ create table if not exists public.applications (
   status     text not null default 'yangi' check (status in ('yangi', 'qabul_qilindi', 'rad_etildi'))
 );
 
+-- Administrator oʻquvchiga kabinet ochishdan oldin shu yerga uning raqamini yozadi.
+-- Taklifsiz hisobga profil berilmaydi: saytdan oʻzicha roʻyxatdan oʻtib boʻlmaydi.
+create table if not exists public.student_invites (
+  phone_key  text primary key,
+  created_at timestamptz not null default now()
+);
+
 create index if not exists attendance_student_idx on public.attendance (student_id);
 create index if not exists payments_student_idx on public.payments (student_id);
 create index if not exists applications_user_idx on public.applications (user_id);
@@ -105,22 +112,33 @@ as $$
   select right(regexp_replace(coalesce(phone, ''), '\D', '', 'g'), 9) from public.profiles where id = auth.uid();
 $$;
 
--- Yangi foydalanuvchi uchun profil. Rol har doim "student":
--- administrator faqat shu fayl oxiridagi qadam yoki SQL orqali tayinlanadi.
+-- Yangi hisob uchun profil. Faqat administrator taklif qilgan raqamga (student_invites)
+-- "student" profili beriladi; taklifsiz roʻyxatdan oʻtish rad etiladi.
+-- Telefonsiz hisoblar (Supabase panelida yaratilgan) profilsiz qoladi — administrator
+-- ularni shu fayl oxiridagi SQL bilan tayinlaydi.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer set search_path = public
 as $$
 declare
   meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+  key text;
 begin
+  if not (meta ? 'phone') then
+    return new;
+  end if;
+  key := right(regexp_replace(meta ->> 'phone', '\D', '', 'g'), 9);
+  delete from public.student_invites where phone_key = key;
+  if not found then
+    raise exception 'Kabinetni faqat administrator ochadi' using errcode = '42501';
+  end if;
   insert into public.profiles (id, full_name, phone, email, role, created_at)
   values (
     new.id,
     coalesce(nullif(meta ->> 'full_name', ''), ''),
     nullif(meta ->> 'phone', ''),
-    -- Telefon bilan yaratilgan hisobda texnik email saqlanmaydi
-    case when meta ? 'phone' then nullif(meta ->> 'email', '') else new.email end,
+    -- Texnik email (telefon raqamidan) saqlanmaydi, faqat oʻquvchi bergan haqiqiy email
+    nullif(meta ->> 'email', ''),
     'student',
     coalesce((meta ->> 'created_at')::date, current_date)
   );
@@ -175,7 +193,8 @@ grant usage on schema public to anon, authenticated;
 grant select on public.courses, public.groups to anon;
 grant insert on public.applications to anon;
 grant select, insert, update, delete on
-  public.profiles, public.courses, public.groups, public.attendance, public.payments, public.applications
+  public.profiles, public.courses, public.groups, public.attendance, public.payments, public.applications,
+  public.student_invites
   to authenticated;
 
 alter table public.profiles     enable row level security;
@@ -184,6 +203,7 @@ alter table public.groups       enable row level security;
 alter table public.attendance   enable row level security;
 alter table public.payments     enable row level security;
 alter table public.applications enable row level security;
+alter table public.student_invites enable row level security;
 
 drop policy if exists "profiles: oʻzi yoki admin oʻqiydi" on public.profiles;
 create policy "profiles: oʻzi yoki admin oʻqiydi" on public.profiles
@@ -234,13 +254,23 @@ drop policy if exists "applications: admin oʻchiradi" on public.applications;
 create policy "applications: admin oʻchiradi" on public.applications
   for delete using (public.is_admin());
 
+drop policy if exists "student_invites: faqat admin" on public.student_invites;
+create policy "student_invites: faqat admin" on public.student_invites
+  for all using (public.is_admin()) with check (public.is_admin());
+
 -- ---------- Administrator ----------
--- Sxema ishga tushirilishidan OLDIN Authentication → Users boʻlimida yaratilgan
--- foydalanuvchilar administrator boʻladi (yangi loyihada bu siz yaratgan bitta hisob).
--- Keyinroq yana admin qoʻshish uchun:
---   update public.profiles set role = 'admin' where email = 'sizning@email.uz';
+-- Bazada hali administrator boʻlmasa, Authentication → Users dagi ENG BIRINCHI
+-- foydalanuvchi administrator qilinadi (yangi loyihada bu siz yaratgan hisob).
+-- Administrator bor boʻlsa, bu qadam hech narsa qilmaydi.
+--
+-- Keyinroq yana admin qoʻshish: Authentication → Users → Add user, soʻng:
+--   insert into public.profiles (id, full_name, email, role)
+--   select id, 'Administrator', email, 'admin' from auth.users where email = 'yangi@email.uz'
+--   on conflict (id) do update set role = 'admin';
 insert into public.profiles (id, full_name, email, role, created_at)
 select u.id, 'Administrator', u.email, 'admin', current_date
 from auth.users u
-where not exists (select 1 from public.profiles p where p.id = u.id)
-on conflict (id) do nothing;
+where not exists (select 1 from public.profiles where role = 'admin')
+order by u.created_at
+limit 1
+on conflict (id) do update set role = 'admin';

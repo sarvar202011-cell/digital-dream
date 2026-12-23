@@ -9,9 +9,11 @@ import { useApi } from '../../hooks/useApi';
 import { api } from '../../services/api';
 import type { Application, ApplicationStatus } from '../../types';
 import { formatDate } from '../../utils/date';
-import { cn, errorMessage, phoneKey } from '../../utils/format';
+import { MIN_PASSWORD } from '../../services/logic';
+import { cn, errorMessage, formatPhone, phoneKey } from '../../utils/format';
 import { ChoiceList } from '../ChoiceList';
 import { ApplicationBadge, Empty, ErrorBox, FormDialog, hue, Loading, PageHeader, useConfirm } from '../common';
+import { CredentialsDialog, StudentPasswordField, type Credentials } from './StudentCredentials';
 import { useAdminData } from './useAdminData';
 import { t } from '@/i18n';
 
@@ -31,7 +33,9 @@ export function ApplicationsTab() {
   const notify = useToast();
   const confirm = useConfirm();
   const [filter, setFilter] = useState<Filter>('yangi');
-  const [accepting, setAccepting] = useState<{ app: Application; groupId: string } | null>(null);
+  const [accepting, setAccepting] = useState<{ app: Application; groupId: string; password: string } | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [credentials, setCredentials] = useState<Credentials | null>(null);
   const lastAccepting = useRef<Application | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -50,6 +54,10 @@ export function ApplicationsTab() {
   if (!admin.data || !apps.data) return <Loading />;
 
   const list = apps.data.filter((a) => filter === 'all' || a.status === filter);
+  /** Ariza egasining kabineti allaqachon bormi (ariza bogʻlangan yoki shu raqamli oʻquvchi). */
+  const existingStudent = (a: Application) =>
+    admin.data!.students.find((s) => s.id === a.userId) ??
+    admin.data!.students.find((s) => phoneKey(s.phone) === phoneKey(a.phone));
   const count = (s: ApplicationStatus) => apps.data!.filter((a) => a.status === s).length;
 
   const run = async (action: () => Promise<unknown>, ok: string) => {
@@ -64,10 +72,22 @@ export function ApplicationsTab() {
 
   const accept = async () => {
     if (!accepting?.groupId) return;
+    const needsAccount = !existingStudent(accepting.app);
+    if (needsAccount && accepting.password.trim().length < MIN_PASSWORD) {
+      setPasswordError(t('Parol kamida 6 ta belgidan iborat boʻlsin.'));
+      return;
+    }
+    setPasswordError(null);
     setBusy(true);
     try {
-      const res = await api.applications.accept(accepting.app.id, accepting.groupId);
+      const res = await api.applications.accept(accepting.app.id, {
+        groupId: accepting.groupId,
+        password: needsAccount ? accepting.password.trim() : undefined,
+      });
       notify(t('{name} {group} guruhiga qabul qilindi', { name: res.student.fullName, group: admin.lookup.groupName(accepting.groupId) }));
+      if (res.created) {
+        setCredentials({ fullName: res.student.fullName, phone: formatPhone(res.student.phone), password: accepting.password.trim() });
+      }
       setAccepting(null);
       apps.reload();
       admin.reload();
@@ -138,7 +158,10 @@ export function ApplicationsTab() {
                         <Button
                           size="sm"
                           aria-label={t('Qabul qilish: {name}', { name: a.fullName })}
-                          onClick={() => setAccepting({ app: a, groupId: admin.data!.groups.find((g) => g.courseId === a.courseId)?.id ?? '' })}
+                          onClick={() => {
+                            setPasswordError(null);
+                            setAccepting({ app: a, groupId: admin.data!.groups.find((g) => g.courseId === a.courseId)?.id ?? '', password: '' });
+                          }}
                         >
                           {t('Qabul qilish')}
                         </Button>
@@ -192,10 +215,10 @@ export function ApplicationsTab() {
         }
       >
         {shownApp && (
-          <>
-            <p className="mb-4 text-sm text-muted-foreground">
-              {t('Agar bu raqam bilan kabinet boʻlmasa, u avtomatik ochiladi. Boshlangʻich parol: 123456.')}
-            </p>
+          <div className="flex flex-col gap-6">
+            {admin.data.groups.length === 0 && (
+              <p className="text-sm text-muted-foreground">{t('Avval «Guruhlar» boʻlimida guruh yarating.')}</p>
+            )}
             <ChoiceList
               legend={t('{name} qaysi guruhga qoʻshilsin?', { name: shownApp.fullName })}
               value={accepting?.groupId ?? ''}
@@ -206,9 +229,27 @@ export function ApplicationsTab() {
                 return { value: g.id, label: g.name, description: match ? t('{course}, arizadagi kurs', { course: c?.title ?? '' }) : c?.title };
               })}
             />
-          </>
+            {existingStudent(shownApp) ? (
+              <p className="rounded-md bg-muted px-3 py-2 text-sm">
+                {t('{phone} raqami bilan kabinet allaqachon bor. Oʻquvchi oʻz login va paroli bilan kiradi.', { phone: shownApp.phone })}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <p className="text-sm text-muted-foreground">
+                  {t('Qabul qilinganda oʻquvchiga kabinet ochiladi. Login — {phone}, parolni siz berasiz.', { phone: shownApp.phone })}
+                </p>
+                <StudentPasswordField
+                  id="accept-password"
+                  value={accepting?.password ?? ''}
+                  error={passwordError}
+                  onChange={(v) => accepting && setAccepting({ ...accepting, password: v })}
+                />
+              </div>
+            )}
+          </div>
         )}
       </FormDialog>
+      <CredentialsDialog value={credentials} onClose={() => setCredentials(null)} />
     </div>
   );
 }

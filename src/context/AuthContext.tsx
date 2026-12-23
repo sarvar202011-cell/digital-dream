@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, setAuthToken } from '../services/api';
-import type { AuthSession, LoginPayload, RegisterPayload } from '../types';
+import type { AuthSession, LoginPayload, User } from '../types';
 
 const SESSION_KEY = 'kursxona.session';
 
 interface AuthValue {
   session: AuthSession | null;
   login: (p: LoginPayload) => Promise<AuthSession>;
-  register: (p: RegisterPayload) => Promise<AuthSession>;
   logout: () => void;
+  /** Profil oʻzgargach (ism, email) sessiyadagi foydalanuvchini yangilash. */
+  updateUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -53,10 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         apply(s);
         return s;
       },
-      register: async (p) => {
-        const s = await api.auth.register(p);
-        apply(s);
-        return s;
+      updateUser: (user) => {
+        if (session) apply({ ...session, user });
       },
       logout: () => {
         apply(null);
