@@ -97,7 +97,7 @@ function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; grou
           id="s-password"
           label={t('Kabinet paroli')}
           optional
-          description={t('Boʻsh qoldirilsa, parol 1234 boʻladi. Oʻquvchi uni kabinetga kirish uchun ishlatadi.')}
+          description={t('Boʻsh qoldirilsa, parol 123456 boʻladi. Oʻquvchi uni kabinetga kirish uchun ishlatadi.')}
         >
           <Input
             type="password"

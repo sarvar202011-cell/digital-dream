@@ -11,6 +11,7 @@ import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import type { Route } from '../../hooks/useHashRoute';
 import { api } from '../../services/api';
+import { MIN_PASSWORD } from '../../services/logic';
 import type { AuthSession, Role } from '../../types';
 import { errorMessage } from '../../utils/format';
 import { fieldAria, FormError, FormField, SimpleSelect } from '../common';
@@ -165,7 +166,7 @@ export function AuthPage({ navigate, redirectTo, forRole }: Props) {
                     () => {
                       if (reg.fullName.trim().length < 3) return t('Ism va familiyani toʻliq yozing.');
                       if (!reg.phone.trim()) return t('Telefon raqamini kiriting.');
-                      if (reg.password.length < 4) return t('Parol kamida 4 ta belgidan iborat boʻlsin.');
+                      if (reg.password.length < MIN_PASSWORD) return t('Parol kamida 6 ta belgidan iborat boʻlsin.');
                       return null;
                     },
                     () =>
@@ -198,7 +199,7 @@ export function AuthPage({ navigate, redirectTo, forRole }: Props) {
                     <Input type="email" autoComplete="email" value={reg.email} onChange={(e) => setR('email', e.target.value)} {...fieldAria('reg-email')} />
                   </FormField>
                 </div>
-                <FormField id="reg-password" label={t('Parol')} required description={t('Kamida 4 ta belgi')}>
+                <FormField id="reg-password" label={t('Parol')} required description={t('Kamida 6 ta belgi')}>
                   <Input
                     type="password"
                     autoComplete="new-password"

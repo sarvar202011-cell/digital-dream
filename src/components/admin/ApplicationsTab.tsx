@@ -194,7 +194,7 @@ export function ApplicationsTab() {
         {shownApp && (
           <>
             <p className="mb-4 text-sm text-muted-foreground">
-              {t('Agar bu raqam bilan kabinet boʻlmasa, u avtomatik ochiladi. Boshlangʻich parol: 1234.')}
+              {t('Agar bu raqam bilan kabinet boʻlmasa, u avtomatik ochiladi. Boshlangʻich parol: 123456.')}
             </p>
             <ChoiceList
               legend={t('{name} qaysi guruhga qoʻshilsin?', { name: shownApp.fullName })}

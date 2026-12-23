@@ -199,10 +199,10 @@ export const RU: Record<string, string> = {
   'Kabinet ochasizmi?': 'Открыть личный кабинет?',
   'Kabinetda davomat va toʻlov sanalarini koʻrasiz. Ism va telefon allaqachon bor, faqat parol oʻylab toping.':
     'В кабинете видно посещаемость и даты оплаты. Имя и телефон уже есть — осталось придумать пароль.',
-  'Kamida 4 ta belgi': 'Не менее 4 символов',
+  'Kamida 6 ta belgi': 'Не менее 6 символов',
   'Kabinetni ochish': 'Открыть кабинет',
   'Kirish sahifasiga oʻtish': 'Перейти на страницу входа',
-  'Parol kamida 4 ta belgidan iborat boʻlsin.': 'Пароль должен содержать не менее 4 символов.',
+  'Parol kamida 6 ta belgidan iborat boʻlsin.': 'Пароль должен содержать не менее 6 символов.',
   'Telefon raqamini kiriting.': 'Введите номер телефона.',
 
   /* ---------- Kirish ---------- */
@@ -326,8 +326,8 @@ export const RU: Record<string, string> = {
   'Oʻquvchi qoʻshish': 'Добавить ученика',
   'Ism-familiya': 'Имя и фамилия',
   'Kabinet paroli': 'Пароль от кабинета',
-  'Boʻsh qoldirilsa, parol 1234 boʻladi. Oʻquvchi uni kabinetga kirish uchun ishlatadi.':
-    'Если оставить пустым, пароль будет 1234. Ученик использует его для входа в кабинет.',
+  'Boʻsh qoldirilsa, parol 123456 boʻladi. Oʻquvchi uni kabinetga kirish uchun ishlatadi.':
+    'Если оставить пустым, пароль будет 123456. Ученик использует его для входа в кабинет.',
   'Hozircha guruhsiz': 'Пока без группы',
   '{name}ni oʻchirasizmi?': 'Удалить ученика {name}?',
   'Oʻquvchining toʻlov va davomat yozuvlari ham butunlay oʻchadi.': 'Платежи и посещаемость ученика тоже будут удалены безвозвратно.',
@@ -431,8 +431,8 @@ export const RU: Record<string, string> = {
   '{name} arizasi butunlay oʻchiriladi.': 'Заявка {name} будет удалена безвозвратно.',
   'Ariza oʻchirildi': 'Заявка удалена',
   'Arizani qabul qilish': 'Принять заявку',
-  'Agar bu raqam bilan kabinet boʻlmasa, u avtomatik ochiladi. Boshlangʻich parol: 1234.':
-    'Если кабинета с этим номером нет, он откроется автоматически. Начальный пароль: 1234.',
+  'Agar bu raqam bilan kabinet boʻlmasa, u avtomatik ochiladi. Boshlangʻich parol: 123456.':
+    'Если кабинета с этим номером нет, он откроется автоматически. Начальный пароль: 123456.',
   '{course}, arizadagi kurs': '{course}, курс из заявки',
   'Yangi ariza yoʻq': 'Новых заявок нет',
   'Saytdagi «Kursga yozilish» formasi orqali kelgan arizalar shu yerda chiqadi.': 'Здесь появятся заявки из формы «Записаться на курс» на сайте.',
@@ -453,7 +453,7 @@ export const RU: Record<string, string> = {
   'Telefon raqami notoʻgʻri (masalan: +998 90 123 45 67)': 'Неверный номер телефона (например: +998 90 123 45 67)',
   'Bu telefon raqami bilan foydalanuvchi allaqachon mavjud': 'Пользователь с этим номером телефона уже существует',
   'Login yoki parol notoʻgʻri': 'Неверный логин или пароль',
-  'Parol kamida 4 ta belgidan iborat boʻlsin': 'Пароль должен содержать не менее 4 символов',
+  'Parol kamida 6 ta belgidan iborat boʻlsin': 'Пароль должен содержать не менее 6 символов',
   'Administratorni oʻchirib boʻlmaydi': 'Администратора удалить нельзя',
   'Kamida bitta dars kunini tanlang': 'Выберите хотя бы один день занятий',
   'Dars vaqtini kiriting': 'Укажите время занятия',
@@ -463,4 +463,23 @@ export const RU: Record<string, string> = {
   'Kelajakdagi sana uchun davomat belgilab boʻlmaydi': 'Нельзя отметить посещаемость на будущую дату',
   'Summa notoʻgʻri': 'Неверная сумма',
   'Keyingi toʻlov sanasini kiriting': 'Укажите дату следующей оплаты',
+
+  /* ---------- Supabase ---------- */
+  'Bu kun uchun davomat allaqachon saqlangan': 'Посещаемость за этот день уже сохранена',
+  'Bunday yozuv allaqachon mavjud': 'Такая запись уже существует',
+  'Bogʻliq yozuv topilmadi (oʻquvchi, guruh yoki kurs)': 'Связанная запись не найдена (ученик, группа или курс)',
+  'Bu amal uchun ruxsat yoʻq': 'Нет прав на это действие',
+  'Maʼlumot topilmadi': 'Данные не найдены',
+  'Server xatosi': 'Ошибка сервера',
+  'Hisob hali tasdiqlanmagan. Administrator Supabase da "Confirm email" ni oʻchirishi kerak.':
+    'Аккаунт ещё не подтверждён. Администратору нужно отключить «Confirm email» в Supabase.',
+  'Roʻyxatdan oʻtish oʻchirilgan. Administrator Supabase da email orqali kirishni yoqishi kerak.':
+    'Регистрация отключена. Администратору нужно включить вход по email в Supabase.',
+  'Supabase texnik email manzilni qabul qilmadi. VITE_SUPABASE_AUTH_DOMAIN sozlamasini tekshiring.':
+    'Supabase не принял технический email. Проверьте настройку VITE_SUPABASE_AUTH_DOMAIN.',
+  'Juda koʻp urinish. Birozdan soʻng qayta urinib koʻring.': 'Слишком много попыток. Повторите чуть позже.',
+  'Hisob yaratildi, lekin kirish uchun email tasdiqlash kerak. Administrator Supabase da "Confirm email" ni oʻchirishi kerak.':
+    'Аккаунт создан, но для входа нужно подтвердить email. Администратору нужно отключить «Confirm email» в Supabase.',
+  'Server bilan aloqa yoʻq. Internetni tekshirib, qayta urinib koʻring.':
+    'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.',
 };

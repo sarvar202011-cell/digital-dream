@@ -6,14 +6,17 @@
 
 import type {
   Application, ApplicationPayload, ApplicationStatus, AttendanceSavePayload, AuthSession,
-  DashboardStats, Group, GroupPayload, LoginPayload, NewStudentPayload, Payment, PaymentPayload,
-  RegisterPayload, RevenuePoint, StudentCabinet, User,
+  Group, GroupPayload, LoginPayload, NewStudentPayload, Payment, PaymentPayload,
+  RegisterPayload, StudentCabinet, User,
 } from '../types';
 import { createSeed, SEED_VERSION, type MockDB, type UserRecord } from '../data/mockData';
-import { t } from '../i18n';
-import { addMonths, addMonthsISO, monthShort, toISO, today, todayDate } from '../utils/date';
-import { formatPhone, phoneKey, uid } from '../utils/format';
-import { ApiError, type HttpMethod } from './errors';
+import { today } from '../utils/date';
+import { phoneKey, uid } from '../utils/format';
+import type { HttpMethod } from './errors';
+import {
+  computeDashboard, computeRevenue, createRouter, DEFAULT_STUDENT_PASSWORD, ensurePassword, ensurePhone, fail,
+  normalizeGroup, normalizePayment, paidNow, requireText, withStatus,
+} from './logic';
 
 const DB_KEY = 'kursxona.db';
 
@@ -45,11 +48,6 @@ function persist(): void {
 
 /* ---------- Yordamchilar ---------- */
 
-/** Xato xabari foydalanuvchi tilida qaytariladi (kalit — oʻzbekcha matn). */
-function fail(status: number, message: string): never {
-  throw new ApiError(status, t(message));
-}
-
 function publicUser(u: UserRecord): User {
   const { password, ...rest } = u;
   void password;
@@ -58,24 +56,6 @@ function publicUser(u: UserRecord): User {
 
 function findOr404<T extends { id: string }>(list: T[], id: string, what: string): T {
   return list.find((x) => x.id === id) ?? fail(404, `${what} topilmadi`);
-}
-
-/** Muddati oʻtgan "kutilmoqda" toʻlov "kechikkan" sifatida qaytariladi. */
-function withStatus(p: Payment): Payment {
-  if (p.status === 'kutilmoqda' && p.nextPaymentDate < today()) return { ...p, status: 'kechikkan' };
-  return p;
-}
-
-function requireText(value: unknown, label: string): string {
-  const s = typeof value === 'string' ? value.trim() : '';
-  if (!s) fail(400, `${label} kiritilmagan`);
-  return s;
-}
-
-function ensurePhone(value: unknown): string {
-  const s = requireText(value, 'Telefon raqami');
-  if (phoneKey(s).length !== 9) fail(400, 'Telefon raqami notoʻgʻri (masalan: +998 90 123 45 67)');
-  return formatPhone(s);
 }
 
 function createStudent(p: { fullName: string; phone: string; email?: string; password?: string }): UserRecord {
@@ -90,7 +70,7 @@ function createStudent(p: { fullName: string; phone: string; email?: string; pas
     email: p.email?.trim() || undefined,
     role: 'student',
     createdAt: today(),
-    password: p.password?.trim() || '1234',
+    password: p.password?.trim() ? ensurePassword(p.password.trim()) : DEFAULT_STUDENT_PASSWORD,
   };
   db.users.push(user);
   return user;
@@ -98,41 +78,15 @@ function createStudent(p: { fullName: string; phone: string; email?: string; pas
 
 const session = (u: UserRecord): AuthSession => ({ user: publicUser(u), token: `mock-token-${u.id}` });
 
-/* ---------- Mini router ---------- */
+/* ---------- Soʻrovni bajarish ---------- */
 
-interface Ctx {
-  params: Record<string, string>;
-  query: URLSearchParams;
-  body: any;
-}
-type Handler = (ctx: Ctx) => unknown;
-
-const routes: Array<{ method: HttpMethod; pattern: RegExp; keys: string[]; handler: Handler }> = [];
-
-function on(method: HttpMethod, path: string, handler: Handler): void {
-  const keys: string[] = [];
-  const pattern = new RegExp(
-    `^${path.replace(/:(\w+)/g, (_m, k: string) => {
-      keys.push(k);
-      return '([^/]+)';
-    })}$`,
-  );
-  routes.push({ method, pattern, keys, handler });
-}
+const { on, handle } = createRouter();
 
 export async function mockRequest<T>(method: HttpMethod, url: string, body?: unknown): Promise<T> {
   await new Promise((r) => setTimeout(r, 150)); // tarmoq kechikishini taqlid qilish
-  const [path, qs = ''] = url.split('?');
-  for (const r of routes) {
-    if (r.method !== method) continue;
-    const m = path.match(r.pattern);
-    if (!m) continue;
-    const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1] ?? '')]));
-    const result = r.handler({ params, query: new URLSearchParams(qs), body: body ?? {} });
-    persist();
-    return (result === undefined ? undefined : structuredClone(result)) as T;
-  }
-  throw new ApiError(404, `Endpoint topilmadi: ${method} ${path}`);
+  const result = await handle(method, url, body);
+  persist();
+  return (result === undefined ? undefined : structuredClone(result)) as T;
 }
 
 /* =====================================================================
@@ -155,7 +109,7 @@ on('POST', '/auth/login', ({ body }) => {
 
 on('POST', '/auth/register', ({ body }) => {
   const p = body as RegisterPayload;
-  if (!p.password || p.password.length < 4) fail(400, 'Parol kamida 4 ta belgidan iborat boʻlsin');
+  ensurePassword(p.password);
   const user = createStudent(p);
   if (p.courseId) {
     findOr404(db.courses, p.courseId, 'Kurs');
@@ -210,14 +164,7 @@ on('GET', '/students/:id/cabinet', ({ params }) => {
 /* ----- Guruhlar ----- */
 function validateGroup(p: GroupPayload): GroupPayload {
   findOr404(db.courses, p.courseId, 'Kurs');
-  if (!p.schedule?.days?.length) fail(400, 'Kamida bitta dars kunini tanlang');
-  if (!/^\d{2}:\d{2}$/.test(p.schedule.time ?? '')) fail(400, 'Dars vaqtini kiriting');
-  return {
-    name: requireText(p.name, 'Guruh nomi'),
-    courseId: p.courseId,
-    teacher: requireText(p.teacher, 'Oʻqituvchi'),
-    schedule: { days: [...p.schedule.days].sort(), time: p.schedule.time },
-  };
+  return normalizeGroup(p);
 }
 
 on('GET', '/groups', () => db.groups);
@@ -284,14 +231,7 @@ on('PUT', '/attendance', ({ body }) => {
 function validatePayment(p: Partial<PaymentPayload>, partial: boolean): Partial<PaymentPayload> {
   if (!partial || p.studentId !== undefined) findOr404(db.users, p.studentId ?? '', 'Oʻquvchi');
   if (!partial || p.groupId !== undefined) findOr404(db.groups, p.groupId ?? '', 'Guruh');
-  if ((!partial || p.amount !== undefined) && !(Number(p.amount) > 0)) fail(400, 'Summa notoʻgʻri');
-  if ((!partial || p.nextPaymentDate !== undefined) && !p.nextPaymentDate) fail(400, 'Keyingi toʻlov sanasini kiriting');
-  const out = { ...p };
-  if (out.amount !== undefined) out.amount = Math.round(Number(out.amount));
-  // "Toʻlangan" holatda toʻlangan sana boʻlishi shart; aks holda u boʻsh qoladi
-  if (out.status === 'tolangan' && !out.paidDate) out.paidDate = today();
-  if (out.status && out.status !== 'tolangan') out.paidDate = null;
-  return out;
+  return normalizePayment(p, partial);
 }
 
 on('GET', '/payments', ({ query }) => {
@@ -317,13 +257,7 @@ on('PATCH', '/payments/:id', ({ params, body }) => {
 
 on('POST', '/payments/:id/pay', ({ params }) => {
   const payment = findOr404(db.payments, params.id, 'Toʻlov');
-  if (payment.status !== 'tolangan') {
-    payment.paidDate = today();
-    // Keyingi sana = muddat + 1 oy; u ham oʻtib ketgan boʻlsa — bugundan +1 oy
-    const next = addMonthsISO(payment.nextPaymentDate || today(), 1);
-    payment.nextPaymentDate = next > today() ? next : addMonthsISO(today(), 1);
-    payment.status = 'tolangan';
-  }
+  Object.assign(payment, paidNow(payment));
   return withStatus(payment);
 });
 
@@ -370,47 +304,6 @@ on('DELETE', '/applications/:id', ({ params }) => {
 });
 
 /* ----- Statistika ----- */
-on('GET', '/stats/dashboard', () => {
-  const now = todayDate();
-  const thisMonth = toISO(now).slice(0, 7);
-  const prevMonth = toISO(addMonths(new Date(now.getFullYear(), now.getMonth(), 1), -1)).slice(0, 7);
-  const payments = db.payments.map(withStatus);
-  const sumBy = (list: Payment[]) => list.reduce((s, p) => s + p.amount, 0);
-  const paid = payments.filter((p) => p.status === 'tolangan');
-  const pending = payments.filter((p) => p.status === 'kutilmoqda');
-  const overdue = payments.filter((p) => p.status === 'kechikkan');
-  const stats: DashboardStats = {
-    totalStudents: db.users.filter((u) => u.role === 'student').length,
-    activeGroups: db.groups.filter((g) => g.studentIds.length > 0).length,
-    monthRevenue: sumBy(paid.filter((p) => p.paidDate?.startsWith(thisMonth))),
-    prevMonthRevenue: sumBy(paid.filter((p) => p.paidDate?.startsWith(prevMonth))),
-    prevMonthToDateRevenue: sumBy(paid.filter((p) => p.paidDate?.startsWith(prevMonth) && Number(p.paidDate.slice(8)) <= now.getDate())),
-    paidCount: paid.filter((p) => p.paidDate?.startsWith(thisMonth)).length,
-    pendingCount: pending.length,
-    pendingAmount: sumBy(pending),
-    overdueCount: overdue.length,
-    overdueAmount: sumBy(overdue),
-    newApplications: db.applications.filter((a) => a.status === 'yangi').length,
-  };
-  return stats;
-});
+on('GET', '/stats/dashboard', () => computeDashboard(db));
 
-on('GET', '/stats/revenue', ({ query }) => {
-  const months = Math.min(24, Math.max(1, Number(query.get('months')) || 12));
-  const now = todayDate();
-  const first = new Date(now.getFullYear(), now.getMonth(), 1);
-  const points: RevenuePoint[] = [];
-  for (let i = months - 1; i >= 0; i--) {
-    const d = addMonths(first, -i);
-    const month = toISO(d).slice(0, 7);
-    const list = db.payments.filter((p) => p.status === 'tolangan' && p.paidDate?.startsWith(month));
-    points.push({
-      month,
-      label: `${monthShort(d.getMonth())}${d.getMonth() === 0 || i === months - 1 ? ` ${String(d.getFullYear()).slice(2)}` : ''}`,
-      total: list.reduce((s, p) => s + p.amount, 0),
-      count: list.length,
-    });
-  }
-  return points;
-});
-
+on('GET', '/stats/revenue', ({ query }) => computeRevenue(db.payments, query.get('months')));

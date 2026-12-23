@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '../../context/AuthContext';
 import type { Route } from '../../hooks/useHashRoute';
 import { api, ApiError } from '../../services/api';
+import { MIN_PASSWORD } from '../../services/logic';
 import type { Course } from '../../types';
 import { errorMessage, phoneKey } from '../../utils/format';
 import { CourseIcon } from '../CourseIcon';
@@ -96,8 +97,8 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
 
   const openAccount = async (e: FormEvent) => {
     e.preventDefault();
-    if (password.length < 4) {
-      setAccountError(t('Parol kamida 4 ta belgidan iborat boʻlsin.'));
+    if (password.length < MIN_PASSWORD) {
+      setAccountError(t('Parol kamida 6 ta belgidan iborat boʻlsin.'));
       return;
     }
     setAccountBusy(true);
@@ -155,7 +156,7 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
             </CardHeader>
             <CardContent>
               <form onSubmit={openAccount} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                <FormField id="new-password" label={t('Parol')} description={t('Kamida 4 ta belgi')} error={accountError} className="flex-1">
+                <FormField id="new-password" label={t('Parol')} description={t('Kamida 6 ta belgi')} error={accountError} className="flex-1">
                   <Input
                     type="password"
                     autoComplete="new-password"

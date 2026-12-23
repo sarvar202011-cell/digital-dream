@@ -2,9 +2,10 @@
    API servis qatlami — ilovadagi BARCHA maʼlumot soʻrovlari shu yerdan
    oʻtadi. Komponentlar faqat `api.*` funksiyalarini chaqiradi.
 
-   Ishlash rejimlari:
-   • VITE_API_URL berilmagan  → mock server (brauzer localStorage)
-   • VITE_API_URL berilgan    → haqiqiy REST backend (fetch orqali)
+   Ishlash rejimlari (birinchi mos kelgani tanlanadi):
+   • VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY → Supabase (supabaseServer.ts)
+   • VITE_API_URL                              → haqiqiy REST backend (fetch orqali)
+   • hech biri berilmagan                      → mock server (brauzer localStorage)
 
    Backend (Node.js / Python / Go …) quyidagi endpointlarni xuddi shu
    JSON shaklida (src/types) qaytarsa, frontendda hech narsa oʻzgarmaydi.
@@ -22,10 +23,20 @@ import { ApiError, type HttpMethod } from './errors';
 
 export { ApiError };
 
-const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '');
+const env = import.meta.env;
+const BASE_URL = (env.VITE_API_URL as string | undefined)?.replace(/\/$/, '');
+
+/** true — maʼlumotlar Supabase da saqlanadi. */
+export const USE_SUPABASE = Boolean(
+  (env.VITE_SUPABASE_URL as string | undefined)?.trim() &&
+    ((env.VITE_SUPABASE_ANON_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY) as string | undefined)?.trim(),
+);
 
 /** true — mock (localStorage) rejimi. */
-export const USE_MOCK = !BASE_URL;
+export const USE_MOCK = !USE_SUPABASE && !BASE_URL;
+
+/** Supabase qatlami faqat kerak boʻlganda yuklanadi (mock rejimda bundlega kirmaydi). */
+const supabaseLayer = () => import('./supabaseServer');
 
 let authToken: string | null = null;
 
@@ -35,6 +46,10 @@ export function setAuthToken(token: string | null): void {
 }
 
 async function request<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
+  if (USE_SUPABASE) {
+    const { supabaseRequest } = await supabaseLayer();
+    return supabaseRequest<T>(method, path, body);
+  }
   if (USE_MOCK) {
     // Mock server faqat kerak boʻlganda yuklanadi (haqiqiy backendda bundlega kirmaydi)
     const { mockRequest } = await import('./mockServer');
@@ -85,6 +100,23 @@ export const api = {
   auth: {
     login: (p: LoginPayload) => request<AuthSession>('POST', '/auth/login', p),
     register: (p: RegisterPayload) => request<AuthSession>('POST', '/auth/register', p),
+    /** Supabase sessiyasini yopish (boshqa rejimlarda token shunchaki unutiladi). */
+    logout: async (): Promise<void> => {
+      if (USE_SUPABASE) await (await supabaseLayer()).signOut();
+    },
+    /** Server tomondagi sessiya tugasa (muddati oʻtsa yoki boshqa oynada chiqilsa) chaqiriladi. Obunani bekor qiladigan funksiya qaytaradi. */
+    onSessionLost: (cb: () => void): (() => void) => {
+      if (!USE_SUPABASE) return () => {};
+      let unsubscribe: (() => void) | null = null;
+      let cancelled = false;
+      void supabaseLayer().then((m) => {
+        if (!cancelled) unsubscribe = m.onSessionLost(cb);
+      });
+      return () => {
+        cancelled = true;
+        unsubscribe?.();
+      };
+    },
   },
 
   courses: {

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, setAuthToken } from '../services/api';
 import type { AuthSession, LoginPayload, RegisterPayload } from '../types';
 
@@ -42,6 +42,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(s);
   }, []);
 
+  // Supabase sessiyasi tugasa, saytdagi sessiya ham tozalanadi
+  useEffect(() => api.auth.onSessionLost(() => apply(null)), [apply]);
+
   const value = useMemo<AuthValue>(
     () => ({
       session,
@@ -55,7 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         apply(s);
         return s;
       },
-      logout: () => apply(null),
+      logout: () => {
+        apply(null);
+        api.auth.logout().catch(() => {
+          /* tarmoq boʻlmasa ham saytdan chiqiladi */
+        });
+      },
     }),
     [session, apply],
   );

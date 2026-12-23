@@ -1,0 +1,537 @@
+/* =====================================================================
+   Supabase qatlami — api.ts dagi endpointlar Supabase (Postgres + Auth)
+   ustida bajariladi. Sxema va ruxsatlar: supabase/schema.sql.
+
+   Kirish: Supabase Auth email talab qiladi, oʻquvchilar esa telefon raqami
+   bilan kiradi. Shuning uchun har bir telefon raqamiga texnik email
+   beriladi: +998 90 123 45 67 → 998901234567@<AUTH_DOMAIN>.
+   "admin" va haqiqiy email bilan kirishda texnik email bazadan olinadi.
+   ===================================================================== */
+
+import { createClient, type AuthError, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
+import type {
+  Application, ApplicationPayload, ApplicationStatus, AttendanceRecord, AttendanceSavePayload, AuthSession,
+  Course, Group, GroupPayload, LoginPayload, NewStudentPayload, Payment, PaymentPayload, RegisterPayload,
+  StudentCabinet, User,
+} from '../types';
+import { COURSES } from '../data/mockData';
+import { t } from '../i18n';
+import { today } from '../utils/date';
+import { phoneKey } from '../utils/format';
+import { ApiError, type HttpMethod } from './errors';
+import {
+  computeDashboard, computeRevenue, createRouter, DEFAULT_STUDENT_PASSWORD, ensurePassword, ensurePhone, fail,
+  normalizeGroup, normalizePayment, paidNow, requireText, withStatus,
+} from './logic';
+
+const env = import.meta.env;
+const URL = (env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
+const KEY = ((env.VITE_SUPABASE_ANON_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY) as string | undefined)?.trim() ?? '';
+/** Texnik emaillar domeni. Supabase manzilni rad etsa, boshqa domen bering. */
+const AUTH_DOMAIN = ((env.VITE_SUPABASE_AUTH_DOMAIN as string | undefined)?.trim() || 'digitaldream.uz').toLowerCase();
+
+/** Asosiy mijoz: kirgan foydalanuvchi sessiyasi shu yerda saqlanadi. */
+const sb: SupabaseClient = createClient(URL, KEY, { auth: { storageKey: 'kursxona.auth' } });
+
+/**
+ * Admin yangi oʻquvchi yaratganda ishlatiladigan alohida mijoz:
+ * signUp asosiy mijozda bajarilsa, admin sessiyasi oʻquvchinikiga almashib qolardi.
+ */
+let signupClient: SupabaseClient | null = null;
+const getSignupClient = () =>
+  (signupClient ??= createClient(URL, KEY, {
+    auth: { storageKey: 'kursxona.signup', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  }));
+
+/* ---------- Xatolar ---------- */
+
+const PHONE_TAKEN = 'Bu telefon raqami bilan foydalanuvchi allaqachon mavjud';
+
+function dbError(e: PostgrestError): never {
+  const text = `${e.message} ${e.details ?? ''}`;
+  switch (e.code) {
+    case '23505':
+      if (text.includes('groups_name_key')) fail(409, 'Bunday nomli guruh mavjud');
+      if (text.includes('profiles_phone_key')) fail(409, PHONE_TAKEN);
+      if (text.includes('attendance_')) fail(409, 'Bu kun uchun davomat allaqachon saqlangan');
+      fail(409, 'Bunday yozuv allaqachon mavjud');
+    case '23503':
+      fail(400, 'Bogʻliq yozuv topilmadi (oʻquvchi, guruh yoki kurs)');
+    case '42501':
+      fail(403, 'Bu amal uchun ruxsat yoʻq');
+    case 'PGRST116':
+      fail(404, 'Maʼlumot topilmadi');
+    case 'P0001':
+      fail(400, e.message);
+    default:
+      throw new ApiError(500, `${t('Server xatosi')}: ${e.message}`);
+  }
+}
+
+function authError(e: AuthError): never {
+  switch (e.code) {
+    case 'invalid_credentials':
+      fail(401, 'Login yoki parol notoʻgʻri');
+    case 'user_already_exists':
+    case 'email_exists':
+      fail(409, PHONE_TAKEN);
+    case 'weak_password':
+      fail(400, 'Parol kamida 6 ta belgidan iborat boʻlsin');
+    case 'email_not_confirmed':
+      fail(403, 'Hisob hali tasdiqlanmagan. Administrator Supabase da "Confirm email" ni oʻchirishi kerak.');
+    case 'signup_disabled':
+    case 'email_provider_disabled':
+      fail(403, 'Roʻyxatdan oʻtish oʻchirilgan. Administrator Supabase da email orqali kirishni yoqishi kerak.');
+    case 'email_address_invalid':
+      fail(400, 'Supabase texnik email manzilni qabul qilmadi. VITE_SUPABASE_AUTH_DOMAIN sozlamasini tekshiring.');
+    case 'over_request_rate_limit':
+    case 'over_email_send_rate_limit':
+      fail(429, 'Juda koʻp urinish. Birozdan soʻng qayta urinib koʻring.');
+    default:
+      // Profil triggeri xatosi (masalan, telefon band) shu koʻrinishda keladi
+      if (/database error saving new user/i.test(e.message)) fail(409, PHONE_TAKEN);
+      throw new ApiError(e.status ?? 500, `${t('Server xatosi')}: ${e.message}`);
+  }
+}
+
+/** Supabase javobidan maʼlumotni oladi yoki xatoni foydalanuvchi tilidagi ApiError ga aylantiradi. */
+function must<T>(res: { data: T | null; error: PostgrestError | null }): T {
+  if (res.error) dbError(res.error);
+  return res.data as T;
+}
+
+/** `.single()` javobi: qator albatta boʻladi (aks holda PGRST116 xatosi). */
+const one = (res: { data: Row | null; error: PostgrestError | null }): Row => must(res) as Row;
+
+/* ---------- Qatorlar ↔ domen turlari ---------- */
+
+type Row = Record<string, any>;
+
+const toUser = (r: Row): User => ({
+  id: r.id,
+  fullName: r.full_name,
+  phone: r.phone ?? '',
+  email: r.email ?? undefined,
+  role: r.role,
+  createdAt: r.created_at,
+});
+
+const toGroup = (r: Row): Group => ({
+  id: r.id,
+  name: r.name,
+  courseId: r.course_id,
+  teacher: r.teacher,
+  schedule: { days: r.days ?? [], time: r.time },
+  studentIds: r.student_ids ?? [],
+  createdAt: r.created_at,
+});
+
+const groupRow = (g: GroupPayload) => ({
+  name: g.name, course_id: g.courseId, teacher: g.teacher, days: g.schedule.days, time: g.schedule.time,
+});
+
+const toAttendance = (r: Row): AttendanceRecord => ({
+  id: r.id, groupId: r.group_id, studentId: r.student_id, date: r.date, status: r.status,
+});
+
+const toPayment = (r: Row): Payment =>
+  withStatus({
+    id: r.id,
+    studentId: r.student_id,
+    groupId: r.group_id ?? '',
+    amount: r.amount,
+    paidDate: r.paid_date,
+    nextPaymentDate: r.next_payment_date,
+    status: r.status,
+    note: r.note ?? undefined,
+  });
+
+function paymentRow(p: Partial<PaymentPayload>): Row {
+  const row: Row = {};
+  if (p.studentId !== undefined) row.student_id = p.studentId;
+  if (p.groupId !== undefined) row.group_id = p.groupId || null;
+  if (p.amount !== undefined) row.amount = p.amount;
+  if (p.paidDate !== undefined) row.paid_date = p.paidDate;
+  if (p.nextPaymentDate !== undefined) row.next_payment_date = p.nextPaymentDate;
+  if (p.status !== undefined) row.status = p.status;
+  if (p.note !== undefined) row.note = p.note?.trim() || null;
+  return row;
+}
+
+const toApplication = (r: Row): Application => ({
+  id: r.id,
+  fullName: r.full_name,
+  phone: r.phone,
+  courseId: r.course_id,
+  comment: r.comment ?? undefined,
+  userId: r.user_id ?? undefined,
+  createdAt: r.created_at,
+  status: r.status,
+});
+
+/* ---------- Yordamchilar ---------- */
+
+const authEmailForPhone = (phone: string) => `998${phoneKey(phone)}@${AUTH_DOMAIN}`;
+
+function findCourse(id: string): Course {
+  return COURSES.find((c) => c.id === id) ?? fail(404, 'Kurs topilmadi');
+}
+
+async function getProfile(id: string): Promise<User> {
+  return toUser(one(await sb.from('profiles').select('*').eq('id', id).single()));
+}
+
+async function getGroup(id: string): Promise<Group> {
+  const row = must(await sb.from('groups').select('*').eq('id', id).maybeSingle());
+  return row ? toGroup(row) : fail(404, 'Guruh topilmadi');
+}
+
+async function findStudentByPhone(phone: string): Promise<User | null> {
+  const rows = must(await sb.from('profiles').select('*').not('phone', 'is', null));
+  const row = (rows as Row[]).find((r) => phoneKey(r.phone) === phoneKey(phone));
+  return row ? toUser(row) : null;
+}
+
+/**
+ * Supabase Auth da hisob ochadi; profil bazadagi trigger orqali yaratiladi.
+ * `asCurrentUser` — roʻyxatdan oʻtgan kishi darhol tizimga kiradi (saytdagi forma);
+ * aks holda admin sessiyasi saqlanib qoladi (admin panel).
+ */
+async function signUpStudent(
+  p: { fullName: string; phone: string; email?: string; password: string },
+  asCurrentUser: boolean,
+): Promise<{ id: string; token: string }> {
+  const client = asCurrentUser ? sb : getSignupClient();
+  const { data, error } = await client.auth.signUp({
+    email: authEmailForPhone(p.phone),
+    password: p.password,
+    options: { data: { full_name: p.fullName, phone: p.phone, email: p.email || '', created_at: today() } },
+  });
+  if (error) authError(error);
+  // "Confirm email" yoqilgan boʻlsa, sessiya qaytmaydi; takroriy raqamda esa identities boʻsh keladi
+  if (!data.user?.identities?.length) fail(409, PHONE_TAKEN);
+  if (!data.session) {
+    fail(403, 'Hisob yaratildi, lekin kirish uchun email tasdiqlash kerak. Administrator Supabase da "Confirm email" ni oʻchirishi kerak.');
+  }
+  return { id: data.user!.id, token: data.session?.access_token ?? '' };
+}
+
+async function addToGroup(group: Group, studentId: string): Promise<Group> {
+  if (group.studentIds.includes(studentId)) return group;
+  const row = one(
+    await sb.from('groups').update({ student_ids: [...group.studentIds, studentId] }).eq('id', group.id).select().single(),
+  );
+  return toGroup(row);
+}
+
+/* ---------- Sessiya ---------- */
+
+/** Supabase sessiyasi tugasa yoki chiqilsa, ilova sessiyasini ham tozalash uchun. */
+export function onSessionLost(cb: () => void): () => void {
+  const { data } = sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) cb();
+  });
+  return () => data.subscription.unsubscribe();
+}
+
+export async function signOut(): Promise<void> {
+  await sb.auth.signOut({ scope: 'local' });
+}
+
+/* =====================================================================
+   ENDPOINTLAR
+   ===================================================================== */
+
+const { on, handle } = createRouter();
+
+export async function supabaseRequest<T>(method: HttpMethod, url: string, body?: unknown): Promise<T> {
+  try {
+    return (await handle(method, url, body)) as T;
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    // fetch tarmoq xatosi: internet yoʻq yoki Supabase loyihasi toʻxtatilgan
+    if (e instanceof TypeError) throw new ApiError(503, t('Server bilan aloqa yoʻq. Internetni tekshirib, qayta urinib koʻring.'));
+    throw e;
+  }
+}
+
+/* ----- Auth ----- */
+on('POST', '/auth/login', async ({ body }) => {
+  const { login, password } = body as LoginPayload;
+  const l = String(login ?? '').trim();
+  let email: string | null = null;
+  if (l.includes('@') || l.toLowerCase() === 'admin') {
+    email = must(await sb.rpc('auth_email', { p_login: l })) as string | null;
+    if (!email && l.includes('@')) email = l; // Supabase da shu email bilan yaratilgan hisob
+  } else if (phoneKey(l).length === 9) {
+    email = authEmailForPhone(l);
+  }
+  if (!email || !password) fail(401, 'Login yoki parol notoʻgʻri');
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: String(password) });
+  if (error) authError(error);
+  return { user: await getProfile(data.user.id), token: data.session.access_token } satisfies AuthSession;
+});
+
+on('POST', '/auth/register', async ({ body }) => {
+  const p = body as RegisterPayload;
+  const fullName = requireText(p.fullName, 'Ism-familiya');
+  const phone = ensurePhone(p.phone);
+  const password = ensurePassword(p.password);
+  if (p.courseId) findCourse(p.courseId);
+  const { id, token } = await signUpStudent({ fullName, phone, email: p.email?.trim(), password }, true);
+  if (p.courseId) {
+    must(
+      await sb.from('applications').insert({
+        id: crypto.randomUUID(), full_name: fullName, phone, course_id: p.courseId,
+        comment: p.comment?.trim() || null, user_id: id, created_at: today(), status: 'yangi',
+      }),
+    );
+  }
+  return { user: await getProfile(id), token } satisfies AuthSession;
+});
+
+/* ----- Kurslar (matnlar koddagi lugʻat bilan tarjima qilinadi) ----- */
+on('GET', '/courses', () => COURSES);
+on('GET', '/courses/:id', ({ params }) => findCourse(params.id));
+
+/* ----- Oʻquvchilar ----- */
+on('GET', '/users', async ({ query }) => {
+  let q = sb.from('profiles').select('*').order('created_at').order('full_name');
+  const role = query.get('role');
+  if (role) q = q.eq('role', role);
+  return (must(await q) as Row[]).map(toUser);
+});
+
+on('POST', '/users', async ({ body }) => {
+  const p = body as NewStudentPayload;
+  const fullName = requireText(p.fullName, 'Ism-familiya');
+  const phone = ensurePhone(p.phone);
+  const password = p.password?.trim() ? ensurePassword(p.password.trim()) : DEFAULT_STUDENT_PASSWORD;
+  if (await findStudentByPhone(phone)) fail(409, PHONE_TAKEN);
+  const group = p.groupId ? await getGroup(p.groupId) : null;
+  const { id } = await signUpStudent({ fullName, phone, email: p.email?.trim(), password }, false);
+  if (group) await addToGroup(group, id);
+  return getProfile(id);
+});
+
+on('DELETE', '/users/:id', async ({ params }) => {
+  must(await sb.rpc('delete_student', { p_id: params.id }));
+});
+
+on('GET', '/students/:id/cabinet', async ({ params }) => {
+  const user = await getProfile(params.id);
+  const [groups, attendance, payments, applications] = await Promise.all([
+    sb.from('groups').select('*').contains('student_ids', [user.id]),
+    sb.from('attendance').select('*').eq('student_id', user.id).order('date', { ascending: false }),
+    sb.from('payments').select('*').eq('student_id', user.id),
+    sb.from('applications').select('*').order('created_at', { ascending: false }),
+  ]);
+  const cabinet: StudentCabinet = {
+    user,
+    groups: (must(groups) as Row[]).map(toGroup).map((group) => ({
+      group,
+      course: COURSES.find((c) => c.id === group.courseId) ?? null,
+    })),
+    attendance: (must(attendance) as Row[]).map(toAttendance),
+    payments: (must(payments) as Row[]).map(toPayment),
+    // RLS faqat oʻzining (yoki oʻz telefonidagi) arizalarini qaytaradi
+    applications: (must(applications) as Row[])
+      .map(toApplication)
+      .filter((a) => a.userId === user.id || phoneKey(a.phone) === phoneKey(user.phone)),
+  };
+  return cabinet;
+});
+
+/* ----- Guruhlar ----- */
+function validateGroup(p: GroupPayload): GroupPayload {
+  findCourse(p.courseId);
+  return normalizeGroup(p);
+}
+
+on('GET', '/groups', async () =>
+  (must(await sb.from('groups').select('*').order('created_at').order('name')) as Row[]).map(toGroup),
+);
+
+on('POST', '/groups', async ({ body }) => {
+  const data = validateGroup(body as GroupPayload);
+  const row = one(await sb.from('groups').insert({ ...groupRow(data), created_at: today() }).select().single());
+  return toGroup(row);
+});
+
+on('PUT', '/groups/:id', async ({ params, body }) => {
+  const data = validateGroup(body as GroupPayload);
+  const row = must(await sb.from('groups').update(groupRow(data)).eq('id', params.id).select().maybeSingle());
+  return row ? toGroup(row) : fail(404, 'Guruh topilmadi');
+});
+
+on('DELETE', '/groups/:id', async ({ params }) => {
+  must(await sb.from('groups').delete().eq('id', params.id));
+});
+
+on('POST', '/groups/:id/students', async ({ params, body }) => {
+  const group = await getGroup(params.id);
+  const studentId = String((body as { studentId?: string }).studentId ?? '');
+  if (!studentId) fail(404, 'Oʻquvchi topilmadi');
+  if (group.studentIds.includes(studentId)) fail(409, 'Oʻquvchi bu guruhda allaqachon bor');
+  return addToGroup(group, studentId);
+});
+
+on('DELETE', '/groups/:id/students/:studentId', async ({ params }) => {
+  const group = await getGroup(params.id);
+  const row = one(
+    await sb
+      .from('groups')
+      .update({ student_ids: group.studentIds.filter((s) => s !== params.studentId) })
+      .eq('id', group.id)
+      .select()
+      .single(),
+  );
+  return toGroup(row);
+});
+
+/* ----- Davomat ----- */
+on('GET', '/attendance', async ({ query }) => {
+  let q = sb.from('attendance').select('*');
+  const groupId = query.get('groupId');
+  const studentId = query.get('studentId');
+  const date = query.get('date');
+  if (groupId) q = q.eq('group_id', groupId);
+  if (studentId) q = q.eq('student_id', studentId);
+  if (date) q = q.eq('date', date);
+  return (must(await q) as Row[]).map(toAttendance);
+});
+
+on('PUT', '/attendance', async ({ body }) => {
+  const p = body as AttendanceSavePayload;
+  await getGroup(p.groupId);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date ?? '')) fail(400, 'Sana notoʻgʻri');
+  if (p.date > today()) fail(400, 'Kelajakdagi sana uchun davomat belgilab boʻlmaydi');
+  must(await sb.from('attendance').delete().eq('group_id', p.groupId).eq('date', p.date));
+  if (!p.records.length) return [];
+  const rows = must(
+    await sb
+      .from('attendance')
+      .insert(p.records.map((r) => ({ group_id: p.groupId, student_id: r.studentId, date: p.date, status: r.status })))
+      .select(),
+  );
+  return (rows as Row[]).map(toAttendance);
+});
+
+/* ----- Toʻlovlar ----- */
+function validatePayment(p: Partial<PaymentPayload>, partial: boolean): Partial<PaymentPayload> {
+  if (!partial && !p.studentId) fail(404, 'Oʻquvchi topilmadi');
+  if (!partial && !p.groupId) fail(404, 'Guruh topilmadi');
+  return normalizePayment(p, partial);
+}
+
+on('GET', '/payments', async ({ query }) => {
+  let q = sb.from('payments').select('*').order('next_payment_date');
+  const studentId = query.get('studentId');
+  const groupId = query.get('groupId');
+  if (studentId) q = q.eq('student_id', studentId);
+  if (groupId) q = q.eq('group_id', groupId);
+  return (must(await q) as Row[]).map(toPayment);
+});
+
+on('POST', '/payments', async ({ body }) => {
+  const data = validatePayment(body as PaymentPayload, false);
+  return toPayment(one(await sb.from('payments').insert(paymentRow(data)).select().single()));
+});
+
+on('PATCH', '/payments/:id', async ({ params, body }) => {
+  const data = validatePayment(body as Partial<PaymentPayload>, true);
+  const row = must(await sb.from('payments').update(paymentRow(data)).eq('id', params.id).select().maybeSingle());
+  return row ? toPayment(row) : fail(404, 'Toʻlov topilmadi');
+});
+
+on('POST', '/payments/:id/pay', async ({ params }) => {
+  const current = must(await sb.from('payments').select('*').eq('id', params.id).maybeSingle());
+  if (!current) fail(404, 'Toʻlov topilmadi');
+  const payment = toPayment(current);
+  const row = one(await sb.from('payments').update(paymentRow(paidNow(payment))).eq('id', payment.id).select().single());
+  return toPayment(row);
+});
+
+on('DELETE', '/payments/:id', async ({ params }) => {
+  must(await sb.from('payments').delete().eq('id', params.id));
+});
+
+/* ----- Arizalar ----- */
+on('GET', '/applications', async () =>
+  (must(await sb.from('applications').select('*').order('created_at', { ascending: false })) as Row[]).map(toApplication),
+);
+
+on('POST', '/applications', async ({ body }) => {
+  const p = body as ApplicationPayload;
+  findCourse(p.courseId);
+  const app: Application = {
+    id: crypto.randomUUID(), fullName: requireText(p.fullName, 'Ism-familiya'), phone: ensurePhone(p.phone),
+    courseId: p.courseId, comment: p.comment?.trim() || undefined, userId: p.userId, createdAt: today(), status: 'yangi',
+  };
+  // Mehmon arizalarni oʻqiy olmaydi, shuning uchun javob qaytarilmaydi (select yoʻq)
+  must(
+    await sb.from('applications').insert({
+      id: app.id, full_name: app.fullName, phone: app.phone, course_id: app.courseId,
+      comment: app.comment ?? null, user_id: app.userId ?? null, created_at: app.createdAt, status: app.status,
+    }),
+  );
+  return app;
+});
+
+on('PATCH', '/applications/:id', async ({ params, body }) => {
+  const status = (body as { status: ApplicationStatus }).status;
+  const row = must(await sb.from('applications').update({ status }).eq('id', params.id).select().maybeSingle());
+  return row ? toApplication(row) : fail(404, 'Ariza topilmadi');
+});
+
+on('POST', '/applications/:id/accept', async ({ params, body }) => {
+  const appRow = must(await sb.from('applications').select('*').eq('id', params.id).maybeSingle());
+  if (!appRow) fail(404, 'Ariza topilmadi');
+  const app = toApplication(appRow);
+  const group = await getGroup(String((body as { groupId?: string }).groupId ?? ''));
+
+  let student: User | null = null;
+  if (app.userId) {
+    const row = must(await sb.from('profiles').select('*').eq('id', app.userId).maybeSingle());
+    student = row ? toUser(row) : null;
+  }
+  student ??= await findStudentByPhone(app.phone);
+  if (!student) {
+    const { id } = await signUpStudent(
+      { fullName: app.fullName, phone: app.phone, password: DEFAULT_STUDENT_PASSWORD },
+      false,
+    );
+    student = await getProfile(id);
+  }
+
+  await addToGroup(group, student.id);
+  const updated = one(
+    await sb.from('applications').update({ status: 'qabul_qilindi', user_id: student.id }).eq('id', app.id).select().single(),
+  );
+  return { application: toApplication(updated), student };
+});
+
+on('DELETE', '/applications/:id', async ({ params }) => {
+  must(await sb.from('applications').delete().eq('id', params.id));
+});
+
+/* ----- Statistika ----- */
+on('GET', '/stats/dashboard', async () => {
+  const [users, groups, payments, applications] = await Promise.all([
+    sb.from('profiles').select('role'),
+    sb.from('groups').select('student_ids'),
+    sb.from('payments').select('*'),
+    sb.from('applications').select('status'),
+  ]);
+  return computeDashboard({
+    users: must(users) as Row[] as Pick<User, 'role'>[],
+    groups: (must(groups) as Row[]).map((g) => ({ studentIds: g.student_ids ?? [] })),
+    payments: (must(payments) as Row[]).map(toPayment),
+    applications: must(applications) as Row[] as Pick<Application, 'status'>[],
+  });
+});
+
+on('GET', '/stats/revenue', async ({ query }) => {
+  const rows = must(await sb.from('payments').select('*').eq('status', 'tolangan'));
+  return computeRevenue((rows as Row[]).map(toPayment), query.get('months'));
+});

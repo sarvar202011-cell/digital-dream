@@ -32,7 +32,7 @@ export const ADMIN_ACCOUNT = { login: 'admin', password: 'admin123' };
 const TEACHER = 'Asadbek Rakhimov';
 const TEACHER_PHONE = '+998 94 245 72 62';
 
-const COURSES: Course[] = [
+export const COURSES: Course[] = [
   {
     id: 'c1',
     title: 'CyberSecurity',

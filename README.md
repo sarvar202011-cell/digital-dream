@@ -10,7 +10,7 @@ npm run dev        # http://localhost:5173
 npm run build      # tekshiruv (tsc) + dist/ papkaga build
 ```
 
-Sinov uchun hisoblar: **admin / admin123**, **+998 90 123 45 67 / 1234** (oʻquvchi).
+Kalitlarsiz ilova mock rejimida ishlaydi (maʼlumotlar shu brauzerning localStorage ida): **admin / admin123**.
 
 ## Tuzilma
 
@@ -18,8 +18,11 @@ Sinov uchun hisoblar: **admin / admin123**, **+998 90 123 45 67 / 1234** (oʻquv
 src/
   types/index.ts          # User, Course, Group, AttendanceRecord, Payment, Application …
   services/api.ts         # BARCHA soʻrovlar shu yerda (REST)
+  services/logic.ts       # umumiy biznes-qoidalar (toʻlov holati, statistika, tekshiruvlar)
+  services/supabaseServer.ts # Supabase (Postgres + Auth) qatlami
   services/mockServer.ts  # brauzer ichidagi "backend" (localStorage)
-  data/mockData.ts        # namuna maʼlumotlar
+  data/mockData.ts        # kurslar va mock administrator
+supabase/schema.sql       # jadvallar, ruxsatlar (RLS), triggerlar
   context/                # AuthContext (login/sessiya), ToastContext
   hooks/                  # useApi, useHashRoute
   components/
@@ -31,7 +34,29 @@ src/
                           # AttendanceTab, PaymentsTab, PaymentChart, ApplicationsTab
 ```
 
-## Haqiqiy backendga ulash
+## Supabase ga ulash
+
+1. [supabase.com](https://supabase.com) da yangi loyiha oching.
+2. **Authentication → Users → Add user → Create new user**: administrator emaili va paroli,
+   "Auto Confirm User" belgilangan boʻlsin.
+3. **SQL Editor** da `supabase/schema.sql` ni toʻliq ishga tushiring. 2-bosqichdagi
+   foydalanuvchi administrator boʻladi.
+4. **Authentication → Sign In / Providers → Email**: "Confirm email" ni oʻchiring
+   (oʻquvchilar telefon raqami bilan kiradi, ularga xat yuborilmaydi).
+5. **Project Settings → API**: Project URL va anon (publishable) kalitni `.env` ga
+   (Vercel da — Environment Variables ga) yozing:
+
+```
+VITE_SUPABASE_URL=https://xxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJ...
+```
+
+Administrator saytga `admin` yoki oʻz emaili bilan kiradi. Oʻquvchilar telefon raqami bilan
+kiradi: Supabase Auth da ularga `998XXXXXXXXX@digitaldream.uz` koʻrinishidagi texnik email
+beriladi (xat yuborilmaydi). Supabase bu domenni rad etsa, `VITE_SUPABASE_AUTH_DOMAIN` bering.
+Parol kamida 6 ta belgi; admin parol kiritmasa, oʻquvchi paroli `123456`.
+
+## Oʻz REST backendiga ulash
 
 `.env.example` ni `.env` ga nusxalab, `VITE_API_URL` ni yozing. Shunda mock oʻchadi va
 `fetch` ishlaydi (`Authorization: Bearer <token>` bilan). Backend quyidagi endpointlarni
@@ -58,5 +83,5 @@ src/
 | POST | `/applications/:id/accept` | `{ groupId }` — guruhga qabul |
 | GET | `/stats/dashboard`, `/stats/revenue?months=12` | statistika |
 
-Biznes-qoidalar namunasi (`kechikkan` holatini hisoblash, validatsiya) `mockServer.ts` da.
+Biznes-qoidalar (`kechikkan` holatini hisoblash, validatsiya) `logic.ts` da, endpointlar namunasi `mockServer.ts` da.
 Firebase kabi SDK ishlatilsa, faqat `api.ts` dagi `request` funksiyasini almashtirish kifoya.
