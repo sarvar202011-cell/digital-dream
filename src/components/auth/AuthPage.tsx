@@ -1,3 +1,11 @@
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Selector } from '@astryxdesign/core/Selector';
+import { Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -7,7 +15,6 @@ import type { Route } from '../../hooks/useHashRoute';
 import { api, USE_MOCK } from '../../services/api';
 import type { AuthSession, Role } from '../../types';
 import { errorMessage } from '../../utils/format';
-import { Button, Card, Field, inputCls, Segmented } from '../ui';
 
 interface Props {
   navigate: (r: Route) => void;
@@ -18,6 +25,7 @@ interface Props {
 }
 
 type Tab = 'login' | 'register';
+const NO_COURSE = 'none';
 
 /** Kirish va roʻyxatdan oʻtish (telefon yoki email + parol). */
 export function AuthPage({ navigate, redirectTo, forRole }: Props) {
@@ -31,7 +39,7 @@ export function AuthPage({ navigate, redirectTo, forRole }: Props) {
 
   const [loginValue, setLoginValue] = useState('');
   const [password, setPassword] = useState('');
-  const [reg, setReg] = useState({ fullName: '', phone: '', email: '', password: '', courseId: '', comment: '' });
+  const [reg, setReg] = useState({ fullName: '', phone: '', email: '', password: '', courseId: NO_COURSE });
   const setR = (k: keyof typeof reg, v: string) => setReg((r) => ({ ...r, [k]: v }));
 
   const afterAuth = (s: AuthSession) => {
@@ -40,8 +48,13 @@ export function AuthPage({ navigate, redirectTo, forRole }: Props) {
     else navigate(s.user.role === 'admin' ? 'admin' : 'kabinet');
   };
 
-  const submit = async (e: FormEvent, action: () => Promise<AuthSession>) => {
+  const submit = async (e: FormEvent, check: () => string | null, action: () => Promise<AuthSession>) => {
     e.preventDefault();
+    const problem = check();
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
@@ -61,97 +74,157 @@ export function AuthPage({ navigate, redirectTo, forRole }: Props) {
   };
 
   const wrongRole = session && forRole && session.user.role !== forRole;
+  const errorBanner = error && (
+    <div role="alert">
+      <Banner status="error" title={error} />
+    </div>
+  );
 
   return (
-    <div className="paper-grid min-h-[calc(100vh-65px)] border-b border-line">
-      <div className="mx-auto grid max-w-[1240px] gap-10 px-4 py-12 md:px-6 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-start lg:gap-16 lg:py-20">
-        <div className="margin-rule pl-6 lg:pt-4">
-          <h1 className="font-display text-[36px] leading-[1.06] font-semibold tracking-[-0.01em] md:text-[52px]">
-            {staff ? 'Xodimlar uchun kirish' : 'Shaxsiy kabinet'}
-          </h1>
-          <p className="mt-5 max-w-[32rem] text-lg text-muted">
-            {staff
-              ? 'Guruhlar, davomat va toʻlovlarni boshqarish uchun administrator hisobi bilan kiring.'
-              : 'Yozilgan kurslaringiz, davomatingiz va keyingi toʻlov sanasi shu yerda.'}
-          </p>
+    <div className="min-h-[calc(100dvh-64px)] border-b border-border bg-body">
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-12 md:px-6 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-start lg:gap-16 lg:py-20">
+        <div className="lg:pt-4">
+          <Heading level={1} type="display-2">{staff ? 'Xodimlar uchun kirish' : 'Shaxsiy kabinet'}</Heading>
+          <Text as="p" type="large" color="secondary" display="block">
+            <span className="mt-5 block max-w-[32rem]">
+              {staff
+                ? 'Guruhlar, davomat va toʻlovlarni boshqarish uchun administrator hisobi bilan kiring.'
+                : 'Yozilgan kurslaringiz, davomatingiz va keyingi toʻlov sanasi shu yerda.'}
+            </span>
+          </Text>
 
           {USE_MOCK && (
-            <div className="mt-10 max-w-md rounded-[14px] border border-line bg-card p-5">
-              <h2 className="font-semibold">Sinab koʻrish uchun hisoblar</h2>
-              <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[15px]">
-                <dt className="text-muted">Admin</dt>
-                <dd className="num">{DEMO_ACCOUNTS.admin.login} / {DEMO_ACCOUNTS.admin.password}</dd>
-                <dt className="text-muted">Oʻquvchi</dt>
-                <dd className="num">{DEMO_ACCOUNTS.student.login} / {DEMO_ACCOUNTS.student.password}</dd>
-              </dl>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button size="sm" variant="secondary" onClick={() => fillDemo('admin')}>Admin bilan toʻldirish</Button>
-                {!staff && <Button size="sm" variant="secondary" onClick={() => fillDemo('student')}>Oʻquvchi bilan toʻldirish</Button>}
-              </div>
+            <div className="mt-10 max-w-md">
+              <Card padding={5} variant="muted">
+                <Heading level={2}>Sinab koʻrish uchun hisoblar</Heading>
+                <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm text-primary">
+                  <dt className="text-secondary">Admin</dt>
+                  <dd className="tabular-nums">{DEMO_ACCOUNTS.admin.login} / {DEMO_ACCOUNTS.admin.password}</dd>
+                  <dt className="text-secondary">Oʻquvchi</dt>
+                  <dd className="tabular-nums">{DEMO_ACCOUNTS.student.login} / {DEMO_ACCOUNTS.student.password}</dd>
+                </dl>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button size="sm" label="Admin bilan toʻldirish" onClick={() => fillDemo('admin')} />
+                  {!staff && <Button size="sm" label="Oʻquvchi bilan toʻldirish" onClick={() => fillDemo('student')} />}
+                </div>
+              </Card>
             </div>
           )}
         </div>
 
-        <Card className="p-6 shadow-[0_18px_48px_-24px_rgb(27_31_43/0.35)] sm:p-8">
+        <Card padding={8} elevation="med">
           {wrongRole && (
-            <p role="alert" className="mb-5 rounded-[10px] bg-amber-50 p-3 text-sm text-amber-900">
-              Siz oʻquvchi hisobi bilan kirgansiz. Bu boʻlim faqat administrator uchun.
-            </p>
+            <div className="mb-5">
+              <Banner status="warning" title="Siz oʻquvchi hisobi bilan kirgansiz. Bu boʻlim faqat administrator uchun." />
+            </div>
           )}
           {!staff && (
-            <Segmented<Tab>
+            <SegmentedControl
               label="Kirish yoki roʻyxatdan oʻtish"
+              layout="fill"
               value={tab}
-              onChange={(t) => { setTab(t); setError(null); }}
-              options={[{ value: 'login', label: 'Kirish' }, { value: 'register', label: 'Roʻyxatdan oʻtish' }]}
-            />
+              onChange={(t) => {
+                setTab(t as Tab);
+                setError(null);
+              }}
+            >
+              <SegmentedControlItem value="login" label="Kirish" />
+              <SegmentedControlItem value="register" label="Roʻyxatdan oʻtish" />
+            </SegmentedControl>
           )}
 
           {tab === 'login' || staff ? (
-            <form className="mt-6 space-y-5" onSubmit={(e) => submit(e, () => login({ login: loginValue, password }))}>
-              <Field label={staff ? 'Login' : 'Telefon raqami yoki email'}>
-                <input id="login-user" className={inputCls} value={loginValue} onChange={(e) => setLoginValue(e.target.value)} placeholder={staff ? 'admin' : '+998 90 123 45 67'} autoComplete="username" required />
-              </Field>
-              <Field label="Parol">
-                <input id="login-pass" type="password" className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-              </Field>
-              {error && <p role="alert" className="text-sm font-medium text-margin">{error}</p>}
-              <Button type="submit" size="lg" className="w-full" loading={busy}>Kirish</Button>
-            </form>
-          ) : (
             <form
-              className="mt-6 space-y-5"
+              noValidate
+              className="mt-6 flex flex-col gap-5"
               onSubmit={(e) =>
-                submit(e, () =>
-                  register({
-                    fullName: reg.fullName, phone: reg.phone, email: reg.email || undefined, password: reg.password,
-                    courseId: reg.courseId || undefined, comment: reg.comment || undefined,
-                  }),
+                submit(
+                  e,
+                  () => (!loginValue.trim() || !password ? 'Login va parolni kiriting.' : null),
+                  () => login({ login: loginValue, password }),
                 )
               }
             >
-              <Field label="Ism va familiya">
-                <input id="reg-name" className={inputCls} value={reg.fullName} onChange={(e) => setR('fullName', e.target.value)} autoComplete="name" required />
-              </Field>
+              <TextInput
+                label={staff ? 'Login' : 'Telefon raqami yoki email'}
+                isRequired
+                size="lg"
+                value={loginValue}
+                onChange={(v) => setLoginValue(v)}
+                placeholder={staff ? 'admin' : '+998 90 123 45 67'}
+                autoComplete="username"
+              />
+              <TextInput
+                type="password"
+                label="Parol"
+                isRequired
+                size="lg"
+                value={password}
+                onChange={(v) => setPassword(v)}
+                autoComplete="current-password"
+              />
+              {errorBanner}
+              <Button type="submit" label="Kirish" variant="primary" size="lg" isLoading={busy} />
+            </form>
+          ) : (
+            <form
+              noValidate
+              className="mt-6 flex flex-col gap-5"
+              onSubmit={(e) =>
+                submit(
+                  e,
+                  () => {
+                    if (reg.fullName.trim().length < 3) return 'Ism va familiyani toʻliq yozing.';
+                    if (!reg.phone.trim()) return 'Telefon raqamini kiriting.';
+                    if (reg.password.length < 4) return 'Parol kamida 4 ta belgidan iborat boʻlsin.';
+                    return null;
+                  },
+                  () =>
+                    register({
+                      fullName: reg.fullName,
+                      phone: reg.phone,
+                      email: reg.email || undefined,
+                      password: reg.password,
+                      courseId: reg.courseId === NO_COURSE ? undefined : reg.courseId,
+                    }),
+                )
+              }
+            >
+              <TextInput label="Ism va familiya" isRequired value={reg.fullName} onChange={(v) => setR('fullName', v)} autoComplete="name" />
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field label="Telefon raqami">
-                  <input id="reg-phone" type="tel" inputMode="tel" className={inputCls} value={reg.phone} onChange={(e) => setR('phone', e.target.value)} placeholder="+998 90 123 45 67" autoComplete="tel" required />
-                </Field>
-                <Field label="Email" hint="Ixtiyoriy">
-                  <input id="reg-email" type="email" className={inputCls} value={reg.email} onChange={(e) => setR('email', e.target.value)} autoComplete="email" />
-                </Field>
+                <TextInput
+                  type="tel"
+                  label="Telefon raqami"
+                  isRequired
+                  value={reg.phone}
+                  onChange={(v) => setR('phone', v)}
+                  placeholder="+998 90 123 45 67"
+                  autoComplete="tel"
+                />
+                <TextInput type="email" label="Email" isOptional value={reg.email} onChange={(v) => setR('email', v)} autoComplete="email" />
               </div>
-              <Field label="Parol" hint="Kamida 4 ta belgi">
-                <input id="reg-pass" type="password" className={inputCls} value={reg.password} onChange={(e) => setR('password', e.target.value)} autoComplete="new-password" minLength={4} required />
-              </Field>
-              <Field label="Kurs" hint="Ixtiyoriy. Tanlasangiz, ariza ham yuboriladi.">
-                <select id="reg-course" className={inputCls} value={reg.courseId} onChange={(e) => setR('courseId', e.target.value)}>
-                  <option value="">Hozircha tanlamayman</option>
-                  {courses.data?.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                </select>
-              </Field>
-              {error && <p role="alert" className="text-sm font-medium text-margin">{error}</p>}
-              <Button type="submit" size="lg" className="w-full" loading={busy}>Roʻyxatdan oʻtish</Button>
+              <TextInput
+                type="password"
+                label="Parol"
+                isRequired
+                description="Kamida 4 ta belgi"
+                value={reg.password}
+                onChange={(v) => setR('password', v)}
+                autoComplete="new-password"
+              />
+              <Selector
+                label="Kurs"
+                isOptional
+                description="Tanlasangiz, ariza ham yuboriladi."
+                value={reg.courseId}
+                onChange={(v) => setR('courseId', v)}
+                options={[
+                  { value: NO_COURSE, label: 'Hozircha tanlamayman' },
+                  ...(courses.data ?? []).map((c) => ({ value: c.id, label: c.title })),
+                ]}
+              />
+              {errorBanner}
+              <Button type="submit" label="Roʻyxatdan oʻtish" variant="primary" size="lg" isLoading={busy} />
             </form>
           )}
         </Card>

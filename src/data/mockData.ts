@@ -23,7 +23,7 @@ export interface MockDB {
 }
 
 /** Maʼlumot tuzilmasi oʻzgarsa, raqamni oshiring — eski localStorage qayta yaratiladi. */
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 /** Namuna kirish maʼlumotlari (login sahifasida koʻrsatiladi). */
 export const DEMO_ACCOUNTS = {
@@ -31,90 +31,52 @@ export const DEMO_ACCOUNTS = {
   student: { login: '+998 90 123 45 67', password: '1234' },
 };
 
+/** Markazdagi yagona ustoz — barcha kurslarni u olib boradi. */
+const TEACHER = 'Asadbek Rakhimov';
+
 const COURSES: Course[] = [
   {
     id: 'c1',
-    title: 'Frontend dasturlash',
-    shortDescription: 'HTML, CSS, JavaScript va React bilan zamonaviy veb-saytlar.',
+    title: 'CyberSecurity',
+    shortDescription: 'Tarmoq xavfsizligi, zaifliklarni topish va axborotni himoya qilish.',
     description:
-      'Noldan boshlab interaktiv veb-ilovalar yaratishni oʻrganasiz. Har modul oxirida haqiqiy loyiha qilinadi, kurs yakunida esa portfolio uchun toʻliq sayt tayyor boʻladi.',
+      'Kompyuter tarmoqlari qanday ishlashidan boshlab hujum turlari, zaifliklarni aniqlash va tizimlarni himoyalashgacha. Har mavzu laboratoriya mashgʻuloti bilan mustahkamlanadi, kurs oxirida amaliy loyiha topshiriladi.',
     level: 'Boshlangʻich',
     durationMonths: 6,
     scheduleText: 'Haftasiga 3 marta, 2 soatdan',
-    teacher: 'Jasur Karimov',
-    monthlyPrice: 600_000,
-    topics: ['HTML5 va semantik belgilash', 'CSS, Flexbox va Grid', 'JavaScript asoslari', 'DOM va hodisalar', 'React va komponentlar', 'Git va loyihani joylashtirish'],
+    teacher: TEACHER,
+    monthlyPrice: 500_000,
+    oldPrice: 700_000,
+    topics: [
+      'Kompyuter tarmoqlari asoslari',
+      'Linux va buyruqlar qatori',
+      'Hujum turlari va ijtimoiy muhandislik',
+      'Veb-ilovalar zaifliklari (OWASP Top 10)',
+      'Kriptografiya asoslari',
+      'Himoya vositalari va amaliy loyiha',
+    ],
     color: '#2f49d1',
   },
   {
     id: 'c2',
-    title: 'Python dasturlash',
-    shortDescription: 'Python tili, maʼlumotlar bilan ishlash va avtomatlashtirish.',
+    title: 'Kompyuter savodxonligi',
+    shortDescription: 'Windows, Word, Excel, internet va xavfsiz ishlash — noldan.',
     description:
-      'Python sintaksisidan boshlab fayllar, maʼlumotlar bazasi va API bilan ishlashgacha. Telegram-bot va kichik veb-servis yozib, oʻrganganlarni amalda qoʻllaysiz.',
-    level: 'Boshlangʻich',
-    durationMonths: 5,
-    scheduleText: 'Haftasiga 3 marta, 2 soatdan',
-    teacher: 'Dilnoza Rahimova',
-    monthlyPrice: 550_000,
-    topics: ['Oʻzgaruvchilar va maʼlumot turlari', 'Funksiyalar va modullar', 'OOP asoslari', 'Fayllar va SQLite', 'Telegram-bot yaratish', 'Django bilan tanishuv'],
-    color: '#0b7a5c',
-  },
-  {
-    id: 'c3',
-    title: 'Ingliz tili (IELTS)',
-    shortDescription: 'IELTS imtihoniga 4 koʻnikma boʻyicha tizimli tayyorgarlik.',
-    description:
-      'Listening, Reading, Writing va Speaking boʻyicha strategiyalar. Har oy sinov imtihoni oʻtkaziladi va natija boʻyicha individual tavsiyalar beriladi.',
-    level: 'Oʻrta (B1+)',
-    durationMonths: 4,
+      'Kompyuter bilan ishlashni noldan oʻrganasiz: fayl va papkalar, matn va jadvallar, taqdimotlar, internet va elektron pochta. Darslar amaliy, har bir oʻquvchi oʻz kompyuterida ishlaydi.',
+    level: 'Noldan',
+    durationMonths: 3,
     scheduleText: 'Haftasiga 3 marta, 1,5 soatdan',
-    teacher: 'Malika Yusupova',
-    monthlyPrice: 450_000,
-    topics: ['Listening strategiyalari', 'Reading: skimming va scanning', 'Writing Task 1 va 2', 'Speaking Part 1–3', 'Akademik soʻz boyligi', 'Sinov imtihonlari'],
-    color: '#c2255c',
-  },
-  {
-    id: 'c4',
-    title: 'Matematika (abituriyentlar uchun)',
-    shortDescription: 'Kirish imtihonlariga test va masalalar orqali tayyorlov.',
-    description:
-      'Algebra va geometriyaning imtihonda uchraydigan barcha mavzulari. Har darsda test yechish texnikasi va vaqtni toʻgʻri taqsimlash mashq qilinadi.',
-    level: 'Barcha darajalar',
-    durationMonths: 8,
-    scheduleText: 'Haftasiga 3 marta, 2 soatdan',
-    teacher: 'Bekzod Tursunov',
-    monthlyPrice: 400_000,
-    topics: ['Algebraik ifodalar', 'Tenglama va tengsizliklar', 'Funksiyalar va grafiklar', 'Planimetriya', 'Stereometriya', 'Test yechish texnikasi'],
-    color: '#b4470b',
-  },
-  {
-    id: 'c5',
-    title: 'Grafik dizayn',
-    shortDescription: 'Figma, Photoshop va Illustrator bilan brend va reklama dizayni.',
-    description:
-      'Kompozitsiya, rang va tipografiya qoidalaridan boshlab logotip, ijtimoiy tarmoq postlari va UI maketlar yaratishgacha. Kurs oxirida shaxsiy portfolio tayyorlanadi.',
-    level: 'Boshlangʻich',
-    durationMonths: 4,
-    scheduleText: 'Haftasiga 3 marta, 2 soatdan',
-    teacher: 'Sardor Aliyev',
-    monthlyPrice: 500_000,
-    topics: ['Kompozitsiya va rang', 'Tipografiya', 'Adobe Photoshop', 'Adobe Illustrator', 'Figma va UI asoslari', 'Portfolio tayyorlash'],
-    color: '#6741d9',
-  },
-  {
-    id: 'c6',
-    title: 'Rus tili',
-    shortDescription: 'Soʻzlashuv va grammatika: kundalik muloqotdan ish yozishmasigacha.',
-    description:
-      'Grammatikani amaliy mashqlar orqali oʻrganasiz va har darsda suhbat qilasiz. Kichik guruhlarda har bir oʻquvchiga gapirish uchun yetarli vaqt ajratiladi.',
-    level: 'Boshlangʻich',
-    durationMonths: 6,
-    scheduleText: 'Haftasiga 2 marta, 1,5 soatdan',
-    teacher: 'Nodira Ismoilova',
-    monthlyPrice: 350_000,
-    topics: ['Alifbo va talaffuz', 'Kelishiklar', 'Fe’l zamonlari', 'Kundalik muloqot', 'Ish yozishmalari', 'Matn bilan ishlash'],
-    color: '#0b7285',
+    teacher: TEACHER,
+    monthlyPrice: 300_000,
+    topics: [
+      'Kompyuter tuzilishi va Windows',
+      'Fayllar va papkalar bilan ishlash',
+      'Microsoft Word',
+      'Microsoft Excel',
+      'PowerPoint taqdimotlari',
+      'Internet, elektron pochta va xavfsizlik',
+    ],
+    color: '#0b7a5c',
   },
 ];
 
@@ -182,14 +144,14 @@ export function createSeed(): MockDB {
     studentIds: [],
     createdAt: iso(addMonths(now, -7)),
   });
+  // Bitta ustoz: guruhlar vaqti bir-biriga toʻgʻri kelmaydi
   const groups: Group[] = [
-    mk('g1', 'FE-101', 'c1', [1, 3, 5], '14:00'),
-    mk('g2', 'PY-201', 'c2', [2, 4, 6], '16:00'),
-    mk('g3', 'IELTS-7', 'c3', [1, 3, 5], '09:00'),
-    mk('g4', 'MAT-12', 'c4', [2, 4, 6], '10:00'),
-    mk('g5', 'DIZ-03', 'c5', [1, 3, 5], '18:00'),
+    mk('g1', 'CS-101', 'c1', [1, 3, 5], '14:00'),
+    mk('g2', 'CS-102', 'c1', [2, 4, 6], '18:00'),
+    mk('g3', 'KS-01', 'c2', [1, 3, 5], '10:00'),
+    mk('g4', 'KS-02', 'c2', [2, 4, 6], '15:00'),
   ];
-  // Birinchi 22 oʻquvchini guruhlarga taqsimlaymiz, s1 qoʻshimcha IELTS guruhida ham
+  // Birinchi 22 oʻquvchini guruhlarga taqsimlaymiz, s1 qoʻshimcha KS-01 guruhida ham
   for (let i = 0; i < 22; i++) groups[i % groups.length].studentIds.push(`s${i + 1}`);
   groups[2].studentIds.push('s1');
 
@@ -252,9 +214,9 @@ export function createSeed(): MockDB {
   // --- Arizalar ---
   const applications: Application[] = [
     { id: 'ap1', fullName: 'Asadbek Valiyev', phone: users.find((u) => u.id === 's23')!.phone, courseId: 'c1', comment: 'Kechki guruh boʻlsa yaxshi', userId: 's23', createdAt: iso(addDays(now, -2)), status: 'yangi' },
-    { id: 'ap2', fullName: 'Robiya Tojiboyeva', phone: users.find((u) => u.id === 's24')!.phone, courseId: 'c3', userId: 's24', createdAt: iso(addDays(now, -1)), status: 'yangi' },
+    { id: 'ap2', fullName: 'Robiya Tojiboyeva', phone: users.find((u) => u.id === 's24')!.phone, courseId: 'c2', userId: 's24', createdAt: iso(addDays(now, -1)), status: 'yangi' },
     { id: 'ap3', fullName: 'Husan Ortiqov', phone: '+998 97 455 21 08', courseId: 'c2', comment: 'Dam olish kunlari qatnay olaman', createdAt: iso(addDays(now, -3)), status: 'yangi' },
-    { id: 'ap4', fullName: 'Muslima Karimova', phone: '+998 93 610 77 42', courseId: 'c6', createdAt: iso(addDays(now, -9)), status: 'rad_etildi' },
+    { id: 'ap4', fullName: 'Muslima Karimova', phone: '+998 93 610 77 42', courseId: 'c2', createdAt: iso(addDays(now, -9)), status: 'rad_etildi' },
   ];
 
   return { version: SEED_VERSION, users, courses: COURSES, groups, attendance, payments, applications };

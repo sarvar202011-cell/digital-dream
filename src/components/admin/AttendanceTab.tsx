@@ -1,3 +1,10 @@
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { DateInput } from '@astryxdesign/core/DateInput';
+import { Heading } from '@astryxdesign/core/Heading';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Selector } from '@astryxdesign/core/Selector';
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
@@ -5,23 +12,17 @@ import { api } from '../../services/api';
 import type { AttendanceStatus, WeekDay } from '../../types';
 import { daysLabel, formatDate, parseISO, today, todayDate } from '../../utils/date';
 import { ATTENDANCE_LABEL, cn, errorMessage } from '../../utils/format';
-import { Button, Card, Empty, ErrorBox, Field, inputCls, Loading, PageHeader, useConfirm } from '../ui';
+import { Empty, ErrorBox, isoDate, Loading, PageHeader, useConfirm } from '../ui';
 import { useAdminData } from './useAdminData';
 
-/** Belgilash varaqasi ustunlari: test javob varaqasidagi kataklar kabi. */
-const OPTIONS: Array<{ value: AttendanceStatus; sym: string; checked: string }> = [
-  { value: 'keldi', sym: '✓', checked: 'peer-checked:border-[#047857] peer-checked:bg-[#047857] peer-checked:text-white' },
-  { value: 'kelmadi', sym: '✕', checked: 'peer-checked:border-[#c42f2f] peer-checked:bg-[#c42f2f] peer-checked:text-white' },
-  { value: 'sababli', sym: 'S', checked: 'peer-checked:border-amber-400 peer-checked:bg-amber-400 peer-checked:text-night' },
-];
+const OPTIONS: AttendanceStatus[] = ['keldi', 'kelmadi', 'sababli'];
 
+/** Tarix jadvalidagi kataklar: belgi + Astryx holat ranglari. */
 const CELL: Record<AttendanceStatus, { sym: string; cls: string }> = {
-  keldi: { sym: '✓', cls: 'bg-emerald-100 text-emerald-800' },
-  kelmadi: { sym: '✕', cls: 'bg-red-100 text-red-800' },
-  sababli: { sym: 'S', cls: 'bg-amber-100 text-amber-800' },
+  keldi: { sym: '✓', cls: 'bg-success-muted text-on-success-muted' },
+  kelmadi: { sym: '✕', cls: 'bg-error-muted text-on-error-muted' },
+  sababli: { sym: 'S', cls: 'bg-warning-muted text-on-warning-muted' },
 };
-
-const ROW_GRID = 'grid-cols-[2rem_minmax(0,1fr)] sm:grid-cols-[2.5rem_minmax(0,1fr)_14rem]';
 
 /** Davomat: guruh va sana boʻyicha belgilash, saqlash va oldingi darslar tarixi. */
 export function AttendanceTab() {
@@ -74,12 +75,18 @@ export function AttendanceTab() {
 
   /** Saqlanmagan belgilar boʻlsa, guruh yoki sanani almashtirishdan oldin soʻraymiz. */
   const guard = async (apply: () => void) => {
-    if (dirty && !(await confirm.ask('Belgilangan davomat saqlanmagan. Oʻzgarishlarni tashlab, davom etasizmi?', 'Ha, tashlash'))) return;
+    if (dirty) {
+      const ok = await confirm.ask({
+        title: 'Davomat saqlanmagan',
+        description: 'Belgilangan davomat saqlanmagan. Oʻzgarishlarni tashlab, davom etasizmi?',
+        actionLabel: 'Ha, tashlash',
+      });
+      if (!ok) return;
+    }
     apply();
   };
 
-  const fillRest = () =>
-    setDraft((d) => ({ ...Object.fromEntries(students.map((s) => [s, 'keldi' as AttendanceStatus])), ...d }));
+  const fillRest = () => setDraft((d) => ({ ...Object.fromEntries(students.map((s) => [s, 'keldi' as AttendanceStatus])), ...d }));
 
   const save = async () => {
     if (!group) return;
@@ -104,172 +111,176 @@ export function AttendanceTab() {
       {confirm.element}
       <PageHeader title="Davomat" subtitle="Guruh va sanani tanlang, har bir oʻquvchini belgilang va saqlang." />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,320px)_200px]">
-        <Field label="Guruh">
-          <select id="att-group" className={inputCls} value={groupId} onChange={(e) => { const v = e.target.value; void guard(() => setGroupId(v)); }}>
-            {data.groups.map((g) => <option key={g.id} value={g.id}>{g.name}, {lookup.course(g.courseId)?.title}</option>)}
-          </select>
-        </Field>
-        <Field label="Sana">
-          <input
-            id="att-date"
-            type="date"
-            className={inputCls}
-            value={date}
-            max={today()}
-            onChange={(e) => { const v = e.target.value; if (v) void guard(() => setDate(v)); }}
-          />
-        </Field>
+      <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,320px)_220px] sm:items-end">
+        <Selector
+          label="Guruh"
+          value={groupId || undefined}
+          onChange={(v) => void guard(() => setGroupId(v))}
+          options={data.groups.map((g) => ({ value: g.id, label: `${g.name}, ${lookup.course(g.courseId)?.title ?? ''}` }))}
+        />
+        <DateInput
+          label="Sana"
+          value={isoDate(date)}
+          max={isoDate(today())}
+          weekStartsOn="mon"
+            format={formatDate}
+          onChange={(v) => {
+            if (v) void guard(() => setDate(v));
+          }}
+        />
       </div>
 
       {group && (
-        <p className="mb-5 text-sm text-muted">
+        <p className="mb-5 text-sm text-secondary">
           Jadval: {daysLabel(group.schedule.days)}, {group.schedule.time}. Ustoz: {group.teacher}.
-          {!isLessonDay && (
-            <span className="mt-2 block w-fit rounded-md bg-amber-50 px-2.5 py-1 font-medium text-amber-800">
-              {formatDate(date)} bu guruhning dars kuni emas.
-            </span>
-          )}
         </p>
       )}
-
-      {/* Belgilash varaqasi: ism va kataklar orasidagi masofa qisqa boʻlishi uchun tor */}
-      <Card className="max-w-[780px] overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-4 py-3.5 sm:px-5">
-          <div>
-            <h2 className="font-display text-lg font-semibold">{formatDate(date)}</h2>
-            <p className="text-sm text-muted" aria-live="polite">
-              Belgilangan: <span className="num">{marked} / {students.length}</span>
-              {dirty && <span className="ml-2 font-medium text-red-700">Saqlanmagan</span>}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" disabled={!students.length || marked === students.length || records.loading} onClick={fillRest}>
-              {marked ? 'Qolganlari keldi' : 'Hammasi keldi'}
-            </Button>
-            <Button size="sm" onClick={save} loading={saving} disabled={!students.length || future || !dirty}>
-              Davomatni saqlash
-            </Button>
-          </div>
+      {group && !isLessonDay && (
+        <div className="mb-5 max-w-[780px]">
+          <Banner status="warning" title={`${formatDate(date)} bu guruhning dars kuni emas.`} />
         </div>
+      )}
 
-        {records.loading && !records.data ? (
-          <div className="px-5"><Loading /></div>
-        ) : students.length === 0 ? (
-          <div className="p-5"><Empty>Bu guruhda hali oʻquvchi yoʻq. Oʻquvchilarni «Guruhlar» boʻlimida qoʻshing.</Empty></div>
-        ) : (
-          <>
-            <div aria-hidden className={cn('hidden gap-x-3 border-b border-line px-5 py-2 text-xs font-medium text-muted sm:grid', ROW_GRID)}>
-              <span className="text-right">№</span>
-              <span>Oʻquvchi</span>
-              <span className="grid grid-cols-3 text-center">
-                {OPTIONS.map((o) => <span key={o.value}>{ATTENDANCE_LABEL[o.value]}</span>)}
-              </span>
+      {/* Belgilash varaqasi: ism va tugmalar orasidagi masofa qisqa boʻlishi uchun tor */}
+      <div className="max-w-[780px]">
+        <Card padding={0}>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted px-4 py-3.5 sm:px-5">
+            <div>
+              <Heading level={2}>{formatDate(date)}</Heading>
+              <p className="text-sm text-secondary" aria-live="polite">
+                Belgilangan: <span className="tabular-nums">{marked} / {students.length}</span>
+                {dirty && <span className="ml-2 font-medium text-error">Saqlanmagan</span>}
+              </p>
             </div>
-            <ul className={cn('divide-y divide-line', records.loading && 'opacity-60')} aria-busy={records.loading || undefined}>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                label={marked ? 'Qolganlari keldi' : 'Hammasi keldi'}
+                isDisabled={!students.length || marked === students.length || records.loading}
+                onClick={fillRest}
+              />
+              <Button
+                size="sm"
+                variant="primary"
+                label="Davomatni saqlash"
+                isLoading={saving}
+                isDisabled={!students.length || future || !dirty}
+                onClick={save}
+              />
+            </div>
+          </div>
+
+          {records.loading && !records.data ? (
+            <div className="px-5">
+              <Loading />
+            </div>
+          ) : students.length === 0 ? (
+            <div className="p-5">
+              <Empty compact title="Guruhda oʻquvchi yoʻq" description="Oʻquvchilarni «Guruhlar» boʻlimida qoʻshing." />
+            </div>
+          ) : (
+            <ul className={cn('divide-y divide-border', records.loading && 'opacity-60')} aria-busy={records.loading || undefined}>
               {students.map((sid, i) => {
                 const name = lookup.studentName(sid);
-                const nameId = `att-name-${sid}`;
                 return (
-                  <li key={sid} className={cn('grid items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-5', ROW_GRID)}>
-                    <span className="num text-right text-sm text-muted">{i + 1}</span>
-                    <span id={nameId} className="font-medium">{name}</span>
-                    <div role="radiogroup" aria-labelledby={nameId} className="col-start-2 grid grid-cols-3 sm:col-start-auto">
-                      {OPTIONS.map((o) => (
-                        <label key={o.value} className="flex min-h-11 cursor-pointer items-center has-disabled:cursor-wait gap-1.5 sm:justify-center">
-                          <input
-                            type="radio"
-                            name={`att-${sid}`}
-                            value={o.value}
-                            checked={draft[sid] === o.value}
-                            disabled={records.loading}
-                            onChange={() => setDraft((d) => ({ ...d, [sid]: o.value }))}
-                            className="peer sr-only"
-                          />
-                          <span
-                            aria-hidden
-                            className={cn(
-                              'grid size-8 shrink-0 place-items-center rounded-full border-2 sm:size-9 border-field bg-card text-base font-bold text-transparent transition-colors hover:border-brand-500',
-                              'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600',
-                              o.checked,
-                            )}
-                          >
-                            {o.sym}
-                          </span>
-                          <span className="text-[13px] sm:sr-only">{ATTENDANCE_LABEL[o.value]}</span>
-                        </label>
-                      ))}
+                  <li
+                    key={sid}
+                    className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:px-5"
+                  >
+                    <span className="text-right text-sm text-secondary tabular-nums">{i + 1}</span>
+                    <span className="font-medium text-primary">{name}</span>
+                    <div className="col-start-2 sm:col-start-auto">
+                      <SegmentedControl
+                        label={`${name}: davomat`}
+                        layout="fill"
+                        value={draft[sid] ?? ''}
+                        isDisabled={records.loading}
+                        onChange={(v) => setDraft((d) => ({ ...d, [sid]: v as AttendanceStatus }))}
+                      >
+                        {OPTIONS.map((o) => (
+                          <SegmentedControlItem key={o} value={o} label={ATTENDANCE_LABEL[o]} />
+                        ))}
+                      </SegmentedControl>
                     </div>
                   </li>
                 );
               })}
             </ul>
-          </>
-        )}
-      </Card>
+          )}
+        </Card>
+      </div>
 
       {/* Tarix */}
-      <h2 className="mt-10 font-display text-xl font-semibold">Oldingi darslar</h2>
-      <p className="mt-1 mb-4 text-sm text-muted">
-        Sanani bosib, oʻsha kun davomatini oching. {Object.entries(CELL).map(([k, v]) => `${v.sym} ${ATTENDANCE_LABEL[k as AttendanceStatus].toLowerCase()}`).join(', ')}.
+      <div className="mt-10">
+        <Heading level={2}>Oldingi darslar</Heading>
+      </div>
+      <p className="mt-1 mb-4 text-sm text-secondary">
+        Sanani bosib, oʻsha kun davomatini oching.{' '}
+        {OPTIONS.map((k) => `${CELL[k].sym} ${ATTENDANCE_LABEL[k].toLowerCase()}`).join(', ')}.
       </p>
       {history.dates.length === 0 ? (
-        <Empty>Bu guruh uchun davomat hali yuritilmagan.</Empty>
+        <Empty compact title="Davomat hali yuritilmagan" description="Birinchi darsdan keyin shu yerda chiqadi." />
       ) : (
-        <Card className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <caption className="sr-only">{group?.name} guruhining oxirgi darslardagi davomati</caption>
-            <thead className="border-b border-line bg-paper text-muted">
-              <tr>
-                <th scope="col" className="sticky left-0 bg-paper px-4 py-2.5 font-medium">Oʻquvchi</th>
-                {history.dates.map((d) => (
-                  <th key={d} scope="col" className="px-1 py-2 text-center font-medium">
-                    <button
-                      type="button"
-                      onClick={() => d !== date && void guard(() => setDate(d))}
-                      aria-pressed={d === date}
-                      aria-label={`${formatDate(d)} davomatini ochish`}
-                      className={cn(
-                        'num min-h-9 rounded-md px-2 hover:bg-brand-50 hover:text-brand-700',
-                        d === date && 'bg-brand-600 text-white hover:bg-brand-600 hover:text-white',
-                      )}
-                    >
-                      {formatDate(d).slice(0, 5)}
-                    </button>
-                  </th>
-                ))}
-                <th scope="col" className="px-4 py-2.5 text-right font-medium">Qatnashuv</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {students.map((sid) => {
-                const vals = history.dates.map((d) => history.get(sid, d));
-                const counted = vals.filter(Boolean).length;
-                const came = vals.filter((v) => v === 'keldi').length;
-                return (
-                  <tr key={sid}>
-                    <th scope="row" className="sticky left-0 bg-card px-4 py-2 font-medium whitespace-nowrap">{lookup.studentName(sid)}</th>
-                    {vals.map((v, i) => (
-                      <td key={history.dates[i]} className="px-1 py-1.5 text-center">
-                        {v ? (
-                          <span className={cn('inline-grid size-8 place-items-center rounded-md font-bold', CELL[v].cls)}>
-                            <span aria-hidden>{CELL[v].sym}</span>
-                            <span className="sr-only">{ATTENDANCE_LABEL[v]}</span>
-                          </span>
-                        ) : (
-                          <>
-                            <span aria-hidden className="text-muted">–</span>
-                            <span className="sr-only">Belgilanmagan</span>
-                          </>
+        <Card padding={0}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <caption className="sr-only">{group?.name} guruhining oxirgi darslardagi davomati</caption>
+              <thead className="border-b border-border bg-muted text-secondary">
+                <tr>
+                  <th scope="col" className="sticky left-0 bg-muted px-4 py-2.5 font-medium">Oʻquvchi</th>
+                  {history.dates.map((d) => (
+                    <th key={d} scope="col" className="px-1 py-2 text-center font-medium">
+                      <button
+                        type="button"
+                        onClick={() => d !== date && void guard(() => setDate(d))}
+                        aria-pressed={d === date}
+                        aria-label={`${formatDate(d)} davomatini ochish`}
+                        className={cn(
+                          'min-h-9 rounded-md px-2 tabular-nums',
+                          d === date ? 'bg-accent-bg text-on-accent' : 'text-primary hover:bg-card',
                         )}
+                      >
+                        {formatDate(d).slice(0, 5)}
+                      </button>
+                    </th>
+                  ))}
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Qatnashuv</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {students.map((sid) => {
+                  const vals = history.dates.map((d) => history.get(sid, d));
+                  const counted = vals.filter(Boolean).length;
+                  const came = vals.filter((v) => v === 'keldi').length;
+                  return (
+                    <tr key={sid}>
+                      <th scope="row" className="sticky left-0 bg-card px-4 py-2 font-medium whitespace-nowrap text-primary">
+                        {lookup.studentName(sid)}
+                      </th>
+                      {vals.map((v, i) => (
+                        <td key={history.dates[i]} className="px-1 py-1.5 text-center">
+                          {v ? (
+                            <span className={cn('inline-grid size-8 place-items-center rounded-sm font-bold', CELL[v].cls)}>
+                              <span aria-hidden>{CELL[v].sym}</span>
+                              <span className="sr-only">{ATTENDANCE_LABEL[v]}</span>
+                            </span>
+                          ) : (
+                            <>
+                              <span aria-hidden className="text-secondary">–</span>
+                              <span className="sr-only">Belgilanmagan</span>
+                            </>
+                          )}
+                        </td>
+                      ))}
+                      <td className="px-4 py-2 text-right font-semibold text-primary tabular-nums">
+                        {counted ? `${Math.round((came / counted) * 100)}%` : '—'}
                       </td>
-                    ))}
-                    <td className="num px-4 py-2 text-right font-semibold">{counted ? `${Math.round((came / counted) * 100)}%` : '—'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
     </div>

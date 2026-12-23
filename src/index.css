@@ -1,185 +1,48 @@
-@import "tailwindcss";
-
 /* =====================================================================
-   DIZAYN TIZIMI — "Daftar" (maktab daftari)
-   Katakli qogʻoz, koʻk sharikli ruchka siyohi, qizil hoshiya chizigʻi,
-   sariq marker. Ranglar va shriftlarni shu yerda almashtiring.
-   Markaz nomi, telefon va boshqa matnlar: src/config/site.ts
+   Astryx (Meta) dizayn tizimi + Tailwind v4.
+   Qatlamlar tartibi muhim: Tailwind utility klasslari Astryx komponent
+   uslublaridan yuqorida turadi, shuning uchun className orqali moslash ishlaydi.
+   Bu fayl birinchi yuklanishi kerak (main.tsx dagi birinchi import).
+   Mavzu (theme.css) va uning shriftlari (fonts.css) src/astryx-themes.ts
+   orqali ulanadi — bu yerda qayta import qilinmaydi.
    ===================================================================== */
-@theme static {
-  /* Shriftlar: Source Serif 4 — sarlavha va raqamlar, Onest — interfeys matni */
-  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 
-  /* Siyoh (asosiy harakat rangi) */
-  --color-brand-50: #eef0fd;
-  --color-brand-100: #dde1fb;
-  --color-brand-200: #bcc4f6;
-  --color-brand-300: #919def;
-  --color-brand-500: #3a4bd6;
-  --color-brand-600: #2335c8;
-  --color-brand-700: #1b289c;
-  --color-brand-800: #16207a;
-  --color-brand-900: #121a5e;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+/* Tailwind klasslarini Astryx tokenlariga bogʻlaydi: text-primary, text-secondary,
+   bg-surface, bg-body, bg-muted, border-border, bg-accent-bg, text-error, bg-blue-subtle... */
+@import "@astryxdesign/core/tailwind-theme.css";
+@import "tailwindcss/utilities.css" layer(utilities);
 
-  /* Qogʻoz va grafit */
-  --color-page: #ffffff;     /* sahifa */
-  --color-paper: #f4f6fb;    /* ikkinchi darajali yuza */
-  --color-card: #ffffff;     /* panel / karta */
-  --color-line: #dde3ef;     /* ingichka chiziqlar */
-  --color-grid: #e6ecf7;     /* daftar katagi */
-  --color-field: #8a93a8;    /* forma maydoni chegarasi (3:1) */
-  --color-ink: #1b1f2b;      /* asosiy matn (grafit) */
-  --color-muted: #5b6375;    /* ikkilamchi matn (6:1) */
-
-  /* Urgʻular */
-  --color-margin: #d03a3a;   /* qizil ruchka: hoshiya chizigʻi, kechikkan, oʻchirish */
-  --color-hl: #ffe14d;       /* sariq marker: asosiy CTA */
-  --color-night: #151a2b;    /* har doim toʻq: footer, bildirishnoma */
-  --color-chart: #2335c8;
-}
-
-:root {
-  color-scheme: light;
-}
-
-/* ---------- TUNGI REJIM ("kechki stol chirogʻi") ----------
-   Tailwind v4 ranglari CSS oʻzgaruvchilari — .dark da qayta belgilash kifoya. */
-.dark {
-  color-scheme: dark;
-
-  --color-page: #0e1220;
-  --color-paper: #141a2c;
-  --color-card: #171d31;
-  --color-line: #283150;
-  --color-grid: #1c2440;
-  --color-field: #69739a;
-  --color-ink: #e9ecf6;
-  --color-muted: #a4abc4;
-  --color-margin: #ff8a8a;
-  --color-chart: #8f9bff;
-
-  --color-brand-50: #1d2350;
-  --color-brand-100: #262e66;
-  --color-brand-200: #313a80;
-  --color-brand-700: #a3abff;
-  --color-brand-800: #c6caff;
-
-  /* Qolgan joylar uchun slate shkalasi teskari */
-  --color-slate-50: #141a2c;
-  --color-slate-100: #1d2440;
-  --color-slate-200: #283150;
-  --color-slate-300: #3a4366;
-  --color-slate-400: #8a92b2;
-  --color-slate-500: #a4abc4;
-  --color-slate-600: #b6bcd4;
-  --color-slate-700: #c9cee3;
-  --color-slate-800: #dfe2f1;
-  --color-slate-900: #eef0f8;
-
-  --color-emerald-50: #0f2a22;
-  --color-emerald-100: #134034;
-  --color-emerald-200: #1d5a47;
-  --color-emerald-700: #6ee7b7;
-  --color-emerald-800: #a7f3d0;
-
-  --color-red-50: #2e1418;
-  --color-red-100: #4a1c22;
-  --color-red-200: #6b2730;
-  --color-red-700: #fca5a5;
-  --color-red-800: #fecaca;
-
-  --color-amber-50: #2d2310;
-  --color-amber-100: #44340f;
-  --color-amber-200: #5e4813;
-  --color-amber-800: #fcd34d;
-  --color-amber-900: #fde68a;
-}
-
-html {
-  scroll-padding-top: 88px;
-}
-
-body {
-  margin: 0;
-  background: var(--color-page);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
-  font-feature-settings: "tnum" 0;
-}
-
-/* Sarlavhalar: Source Serif 4, zich qator oraligʻi */
-h1, h2, h3 {
-  text-wrap: balance;
-}
-
-/* Yagona fokus koʻrsatkichi — barcha interaktiv elementlar uchun (WCAG 2.4.7) */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-brand-600);
-  outline-offset: 2px;
-}
-.dark :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline-color: var(--color-brand-700);
-}
-main:focus {
-  outline: none;
-}
-
-/* Daftar katagi (faqat hero va tanlangan yuzalar uchun) */
-.paper-grid {
-  background-color: var(--color-page);
-  background-image:
-    linear-gradient(var(--color-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: -1px -1px;
-}
-
-/* Qizil hoshiya chizigʻi (daftar varagʻining chap chizigʻi) */
-.margin-rule {
-  position: relative;
-}
-.margin-rule::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 2px;
-  background: var(--color-margin);
-  opacity: 0.85;
-}
-
-/* "Asosiy qismga oʻtish" havolasi — faqat fokusda koʻrinadi */
-.skip-link {
-  position: absolute;
-  inset-inline-start: 12px;
-  top: -60px;
-  z-index: 100;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--color-brand-600);
-  color: #fff;
-  font-weight: 600;
-}
-.skip-link:focus {
-  top: 12px;
-}
-
-/* Raqamlar ustunlarda tekis turishi uchun */
-.num {
-  font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+@layer base {
+  html {
+    scroll-padding-top: 80px;
   }
+
+  body {
+    background: var(--color-background-body);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+/* Haftalik jadval kataklari: kurs rangidagi yumshoq fon + chap chiziq.
+   Ranglar Astryx rang tokenlaridan (bg-*-subtle / border-*-ring) olinadi. */
+.slot {
+  border-inline-start: 3px solid var(--slot-ring);
+  background: var(--slot-bg);
+}
+
+/* Kurs belgisi va ustoz avatari: shu tusdagi fon va matn. */
+.hue-tile {
+  background: var(--slot-bg);
+  color: var(--slot-text);
+  box-shadow: inset 0 0 0 1px var(--slot-ring);
 }

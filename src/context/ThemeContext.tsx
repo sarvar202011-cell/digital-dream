@@ -1,10 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { InternationalizationProvider } from '@astryxdesign/core/i18n';
+import { Theme } from '@astryxdesign/core/theme';
+import { defaultThemeSlug, themes } from '../astryx-themes';
+import { astryxUz } from '../i18n/astryxUz';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 interface ThemeValue {
   mode: ThemeMode;
-  /** Amalda qoʻllanayotgan mavzu. */
+  /** Amalda qoʻllanayotgan rejim. */
   resolved: 'light' | 'dark';
   setMode: (m: ThemeMode) => void;
 }
@@ -24,7 +28,10 @@ function readMode(): ThemeMode {
   return 'system';
 }
 
-/** Kunduzgi / tungi rejim: tanlov saqlanadi, "system" — qurilma sozlamasiga ergashadi. */
+/**
+ * Astryx ildizi: Neutral mavzu, kunduzgi/tungi rejim va oʻzbekcha tizim matnlari.
+ * Rejim saqlanadi; "system" — qurilma sozlamasiga ergashadi.
+ */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(readMode);
   const [systemDark, setSystemDark] = useState(() => media().matches);
@@ -37,9 +44,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resolved: 'light' | 'dark' = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
-
-  // Klass render vaqtida qoʻyiladi — bolalar (masalan, diagramma) CSS ranglarini darhol yangi mavzudan oʻqiydi
-  document.documentElement.classList.toggle('dark', resolved === 'dark');
 
   const value = useMemo<ThemeValue>(
     () => ({
@@ -57,13 +61,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [mode, resolved],
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>
+      <InternationalizationProvider locale="uz" messages={{ uz: astryxUz }}>
+        <Theme theme={themes[defaultThemeSlug]} mode={mode}>
+          {children}
+        </Theme>
+      </InternationalizationProvider>
+    </ThemeContext.Provider>
+  );
 }
 
 export const useTheme = (): ThemeValue => useContext(ThemeContext);
 
-/** CSS oʻzgaruvchisining joriy qiymati (diagramma kabi CSS oʻqimaydigan joylar uchun). */
-export function cssVar(name: string, fallback: string): string {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return v || fallback;
+/**
+ * Astryx rang tokenining joriy qiymati rgb() koʻrinishida (diagramma kabi CSS oʻzgaruvchisini
+ * oʻqiy olmaydigan joylar uchun). Neutral mavzusi ranglari light-dark() bilan yozilgan, shuning
+ * uchun qiymat yashirin sinov elementi orqali hisoblanadi — joriy rejimga mos rang qaytadi.
+ * Mavzu rejimni layout effektda yangilaydi, shuning uchun buni useEffect ichida chaqiring.
+ */
+export function cssColor(name: string, fallback: string): string {
+  const host = document.querySelector('#root [data-astryx-theme]') ?? document.body;
+  const probe = document.createElement('span');
+  probe.style.display = 'none';
+  probe.style.color = `var(${name}, ${fallback})`;
+  host.appendChild(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color || fallback;
 }

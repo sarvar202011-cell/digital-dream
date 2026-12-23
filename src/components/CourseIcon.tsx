@@ -1,20 +1,31 @@
+import { BookOpen, CodeXml, Languages, Monitor, Palette, ShieldCheck, Sigma, SquareTerminal, type LucideIcon } from 'lucide-react';
 import type { Course } from '../types';
+import { cn } from '../utils/format';
+import { hueOf, hueStyle } from './ui';
 
-/** Kurs nomiga qarab mos belgi (ikonka) tanlanadi. */
-const ICONS: Array<{ match: RegExp; path: string }> = [
-  { match: /frontend|veb|web|react|java/i, path: 'm8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14' },
-  { match: /python|backend|dastur/i, path: 'M4 5h16v14H4zM7.5 9.5 10 12l-2.5 2.5M12.5 15H16' },
-  { match: /ingliz|rus|til|ielts|english/i, path: 'M4 5h10v7H8.5L5 15v-3H4zM14 9h6v7h-1v3l-3-3h-5v-1.5' },
-  { match: /matem|math|fizika/i, path: 'M4 7h16M9 7v12M15 7v9a3 3 0 0 0 3 3' },
-  { match: /dizayn|design|grafik/i, path: 'M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1-.9-1.4-.9-2.4 0-.9.8-1.7 1.9-1.7h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8zM7.5 11.5h.01M9.5 7.5h.01M14.5 7.5h.01' },
+/** Kurs nomiga qarab mos belgi (lucide ikonkasi) tanlanadi. */
+const ICONS: Array<{ match: RegExp; icon: LucideIcon }> = [
+  { match: /cyber|kiber|xavfsiz|security/i, icon: ShieldCheck },
+  { match: /kompyuter|komputer|savodxon|computer/i, icon: Monitor },
+  { match: /frontend|veb|web|react|java/i, icon: CodeXml },
+  { match: /python|backend|dastur/i, icon: SquareTerminal },
+  { match: /ingliz|rus|til|ielts|english/i, icon: Languages },
+  { match: /matem|math|fizika/i, icon: Sigma },
+  { match: /dizayn|design|grafik/i, icon: Palette },
 ];
-const BOOK = 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19';
 
-export function CourseIcon({ course, className = 'size-7' }: { course: Pick<Course, 'title'>; className?: string }) {
-  const path = ICONS.find((i) => i.match.test(course.title))?.path ?? BOOK;
+export const courseIconOf = (title: string): LucideIcon => ICONS.find((i) => i.match.test(title))?.icon ?? BookOpen;
+
+/** Kurs belgisi: Astryx tusidagi yumshoq fon ustida chiziqli ikonka (kunduzgi va tungi rejimda mos). */
+export function CourseIcon({ course, size = 'md' }: { course: Pick<Course, 'title' | 'color'>; size?: 'sm' | 'md' }) {
+  const Icon = courseIconOf(course.title);
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={path} />
-    </svg>
+    <span
+      aria-hidden
+      className={cn('hue-tile grid shrink-0 place-items-center rounded-md', size === 'md' ? 'size-12' : 'size-10')}
+      style={hueStyle(hueOf(course.color))}
+    >
+      <Icon className={size === 'md' ? 'size-6' : 'size-5'} strokeWidth={1.8} />
+    </span>
   );
 }
