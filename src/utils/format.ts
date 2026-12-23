@@ -1,12 +1,13 @@
+import { t } from '../i18n';
 import type { ApplicationStatus, AttendanceStatus, PaymentStatus } from '../types';
 
 /** 1250000 → "1 250 000 soʻm" */
-export const money = (n: number): string => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} soʻm`;
+export const money = (n: number): string => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${t('soʻm')}`;
 
 /** 1250000 → "1,3 mln" (diagramma oʻqi uchun) */
 export function compactMoney(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',').replace(',0', '')} mln`;
-  if (n >= 1000) return `${Math.round(n / 1000)} ming`;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',').replace(',0', '')} ${t('mln')}`;
+  if (n >= 1000) return `${Math.round(n / 1000)} ${t('ming')}`;
   return String(n);
 }
 
@@ -49,5 +50,5 @@ export const APPLICATION_LABEL: Record<ApplicationStatus, string> = {
 
 export function errorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
-  return 'Nomaʼlum xatolik yuz berdi';
+  return t('Nomaʼlum xatolik yuz berdi');
 }

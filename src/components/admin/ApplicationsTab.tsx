@@ -13,6 +13,7 @@ import { cn, errorMessage, phoneKey } from '../../utils/format';
 import { ChoiceList } from '../ChoiceList';
 import { ApplicationBadge, Empty, ErrorBox, FormDialog, hue, Loading, PageHeader, useConfirm } from '../common';
 import { useAdminData } from './useAdminData';
+import { t } from '@/i18n';
 
 type Filter = ApplicationStatus | 'all';
 
@@ -66,7 +67,7 @@ export function ApplicationsTab() {
     setBusy(true);
     try {
       const res = await api.applications.accept(accepting.app.id, accepting.groupId);
-      notify(`${res.student.fullName} ${admin.lookup.groupName(accepting.groupId)} guruhiga qabul qilindi`);
+      notify(t('{name} {group} guruhiga qabul qilindi', { name: res.student.fullName, group: admin.lookup.groupName(accepting.groupId) }));
       setAccepting(null);
       apps.reload();
       admin.reload();
@@ -88,18 +89,18 @@ export function ApplicationsTab() {
   return (
     <div>
       {confirm.element}
-      <PageHeader title="Arizalar" subtitle="Saytdagi «Kursga yozilish» formasidan kelgan soʻrovlar." />
+      <PageHeader title={t('Arizalar')} subtitle={t('Saytdagi «Kursga yozilish» formasidan kelgan soʻrovlar.')} />
       <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)} className="mb-5 overflow-x-auto pb-1">
-        <TabsList aria-label="Holat boʻyicha">
-          <TabsTrigger value="yangi">Yangi ({count('yangi')})</TabsTrigger>
-          <TabsTrigger value="qabul_qilindi">Qabul qilingan ({count('qabul_qilindi')})</TabsTrigger>
-          <TabsTrigger value="rad_etildi">Rad etilgan ({count('rad_etildi')})</TabsTrigger>
-          <TabsTrigger value="all">Hammasi</TabsTrigger>
+        <TabsList aria-label={t('Holat boʻyicha')}>
+          <TabsTrigger value="yangi">{t('Yangi ({n})', { n: count('yangi') })}</TabsTrigger>
+          <TabsTrigger value="qabul_qilindi">{t('Qabul qilingan ({n})', { n: count('qabul_qilindi') })}</TabsTrigger>
+          <TabsTrigger value="rad_etildi">{t('Rad etilgan ({n})', { n: count('rad_etildi') })}</TabsTrigger>
+          <TabsTrigger value="all">{t('Hammasi')}</TabsTrigger>
         </TabsList>
       </Tabs>
 
       {list.length === 0 ? (
-        <Empty title={EMPTY[filter].title} description={EMPTY[filter].description} />
+        <Empty title={t(EMPTY[filter].title)} description={EMPTY[filter].description && t(EMPTY[filter].description)} />
       ) : (
         <Card className="gap-0 py-0">
           <ul className="divide-y">
@@ -118,7 +119,7 @@ export function ApplicationsTab() {
                         <a href={`tel:+998${phoneKey(a.phone)}`} className="underline-offset-4 hover:underline">{a.phone}</a>
                       </p>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {course?.title ?? 'Kurs oʻchirilgan'}, <span className="tabular-nums">{formatDate(a.createdAt)}</span>
+                        {course?.title ?? t('Kurs oʻchirilgan')}, <span className="tabular-nums">{formatDate(a.createdAt)}</span>
                       </p>
                       {a.comment && <p className="mt-2 max-w-prose rounded-md bg-muted px-3 py-2 text-sm">{a.comment}</p>}
                     </div>
@@ -129,17 +130,17 @@ export function ApplicationsTab() {
                         <Button
                           size="sm"
                           variant="outline"
-                          aria-label={`Rad etish: ${a.fullName}`}
-                          onClick={() => run(() => api.applications.setStatus(a.id, 'rad_etildi'), 'Ariza rad etildi')}
+                          aria-label={t('Rad etish: {name}', { name: a.fullName })}
+                          onClick={() => run(() => api.applications.setStatus(a.id, 'rad_etildi'), t('Ariza rad etildi'))}
                         >
-                          Rad etish
+                          {t('Rad etish')}
                         </Button>
                         <Button
                           size="sm"
-                          aria-label={`Qabul qilish: ${a.fullName}`}
+                          aria-label={t('Qabul qilish: {name}', { name: a.fullName })}
                           onClick={() => setAccepting({ app: a, groupId: admin.data!.groups.find((g) => g.courseId === a.courseId)?.id ?? '' })}
                         >
-                          Qabul qilish
+                          {t('Qabul qilish')}
                         </Button>
                       </>
                     )}
@@ -147,22 +148,22 @@ export function ApplicationsTab() {
                       <Button
                         size="sm"
                         variant="outline"
-                        aria-label={`Qayta ochish: ${a.fullName}`}
-                        onClick={() => run(() => api.applications.setStatus(a.id, 'yangi'), 'Ariza qayta ochildi')}
+                        aria-label={t('Qayta ochish: {name}', { name: a.fullName })}
+                        onClick={() => run(() => api.applications.setStatus(a.id, 'yangi'), t('Ariza qayta ochildi'))}
                       >
-                        Qayta ochish
+                        {t('Qayta ochish')}
                       </Button>
                     )}
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Arizani oʻchirish: ${a.fullName}`}
+                      aria-label={t('Arizani oʻchirish: {name}', { name: a.fullName })}
                       onClick={async () => {
                         const ok = await confirm.ask({
-                          title: 'Arizani oʻchirasizmi?',
-                          description: `${a.fullName} arizasi butunlay oʻchiriladi.`,
+                          title: t('Arizani oʻchirasizmi?'),
+                          description: t('{name} arizasi butunlay oʻchiriladi.', { name: a.fullName }),
                         });
-                        if (ok) run(() => api.applications.remove(a.id), 'Ariza oʻchirildi');
+                        if (ok) run(() => api.applications.remove(a.id), t('Ariza oʻchirildi'));
                       }}
                     >
                       <Trash2 />
@@ -177,15 +178,15 @@ export function ApplicationsTab() {
 
       <FormDialog
         open={!!accepting}
-        title="Arizani qabul qilish"
+        title={t('Arizani qabul qilish')}
         subtitle={shownApp?.fullName}
         onClose={() => setAccepting(null)}
         footer={
           <>
-            <Button variant="outline" onClick={() => setAccepting(null)}>Bekor qilish</Button>
+            <Button variant="outline" onClick={() => setAccepting(null)}>{t('Bekor qilish')}</Button>
             <Button disabled={!accepting?.groupId || busy} onClick={accept}>
               {busy && <Spinner aria-hidden />}
-              Qabul qilish
+              {t('Qabul qilish')}
             </Button>
           </>
         }
@@ -193,16 +194,16 @@ export function ApplicationsTab() {
         {shownApp && (
           <>
             <p className="mb-4 text-sm text-muted-foreground">
-              Agar bu raqam bilan kabinet boʻlmasa, u avtomatik ochiladi. Boshlangʻich parol: 1234.
+              {t('Agar bu raqam bilan kabinet boʻlmasa, u avtomatik ochiladi. Boshlangʻich parol: 1234.')}
             </p>
             <ChoiceList
-              legend={`${shownApp.fullName} qaysi guruhga qoʻshilsin?`}
+              legend={t('{name} qaysi guruhga qoʻshilsin?', { name: shownApp.fullName })}
               value={accepting?.groupId ?? ''}
               onChange={(v) => accepting && setAccepting({ ...accepting, groupId: v })}
               choices={acceptGroups.map((g) => {
                 const c = admin.lookup.course(g.courseId);
                 const match = g.courseId === shownApp.courseId;
-                return { value: g.id, label: g.name, description: match ? `${c?.title ?? ''}, arizadagi kurs` : c?.title };
+                return { value: g.id, label: g.name, description: match ? t('{course}, arizadagi kurs', { course: c?.title ?? '' }) : c?.title };
               })}
             />
           </>

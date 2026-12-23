@@ -12,6 +12,7 @@ import type { Course } from '../../types';
 import { errorMessage, phoneKey } from '../../utils/format';
 import { CourseIcon } from '../CourseIcon';
 import { fieldAria, FormError, FormField, PriceTag, SimpleSelect, TeacherContact } from '../common';
+import { t, tn } from '@/i18n';
 
 interface Props {
   courses: Course[];
@@ -69,9 +70,9 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
 
   const validate = () => {
     const e: Partial<Record<FormKey, string>> = {};
-    if (form.fullName.trim().length < 3) e.fullName = 'Ism va familiyani toʻliq yozing.';
-    if (phoneKey(form.phone).length !== 9) e.phone = 'Raqamni +998 90 123 45 67 koʻrinishida yozing.';
-    if (!form.courseId) e.courseId = 'Roʻyxatdan kursni tanlang.';
+    if (form.fullName.trim().length < 3) e.fullName = t('Ism va familiyani toʻliq yozing.');
+    if (phoneKey(form.phone).length !== 9) e.phone = t('Raqamni +998 90 123 45 67 koʻrinishida yozing.');
+    if (!form.courseId) e.courseId = t('Roʻyxatdan kursni tanlang.');
     setErrors(e);
     const first = ORDER.find((k) => e[k]);
     if (first) setFocusKey({ key: first });
@@ -96,7 +97,7 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
   const openAccount = async (e: FormEvent) => {
     e.preventDefault();
     if (password.length < 4) {
-      setAccountError('Parol kamida 4 ta belgidan iborat boʻlsin.');
+      setAccountError(t('Parol kamida 4 ta belgidan iborat boʻlsin.'));
       return;
     }
     setAccountBusy(true);
@@ -122,15 +123,18 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
           <span className="grid size-12 place-items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
             <CircleCheck aria-hidden className="size-6" />
           </span>
-          <h1 className="mt-5 text-3xl font-semibold tracking-tight">Ariza yuborildi</h1>
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight">{t('Ariza yuborildi')}</h1>
           <p className="mt-3 text-lg text-muted-foreground">
-            {selected?.title} kursi boʻyicha administrator <b className="font-medium text-foreground tabular-nums">{form.phone}</b> raqamiga qoʻngʻiroq qiladi.
+            {tn('{course} kursi boʻyicha administrator {phone} raqamiga qoʻngʻiroq qiladi.', {
+              course: selected?.title,
+              phone: <b className="font-medium text-foreground tabular-nums">{form.phone}</b>,
+            })}
           </p>
         </div>
 
         {student ? (
           <div className="mt-10 flex flex-wrap gap-3">
-            <Button onClick={() => navigate('kabinet')}>Kabinetga oʻtish</Button>
+            <Button onClick={() => navigate('kabinet')}>{t('Kabinetga oʻtish')}</Button>
             <Button
               variant="outline"
               onClick={() => {
@@ -138,20 +142,20 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
                 setForm({ ...EMPTY, fullName: student.fullName, phone: student.phone });
               }}
             >
-              Yana bir kursga yozilish
+              {t('Yana bir kursga yozilish')}
             </Button>
           </div>
         ) : (
           <Card className="mt-10">
             <CardHeader>
-              <CardTitle className="text-lg"><h2>Kabinet ochasizmi?</h2></CardTitle>
+              <CardTitle className="text-lg"><h2>{t('Kabinet ochasizmi?')}</h2></CardTitle>
               <CardDescription>
-                Kabinetda davomat va toʻlov sanalarini koʻrasiz. Ism va telefon allaqachon bor, faqat parol oʻylab toping.
+                {t('Kabinetda davomat va toʻlov sanalarini koʻrasiz. Ism va telefon allaqachon bor, faqat parol oʻylab toping.')}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={openAccount} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                <FormField id="new-password" label="Parol" description="Kamida 4 ta belgi" error={accountError} className="flex-1">
+                <FormField id="new-password" label={t('Parol')} description={t('Kamida 4 ta belgi')} error={accountError} className="flex-1">
                   <Input
                     type="password"
                     autoComplete="new-password"
@@ -162,12 +166,12 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
                 </FormField>
                 <Button type="submit" className="sm:mt-[30px]" disabled={accountBusy}>
                   {accountBusy && <Spinner aria-hidden />}
-                  Kabinetni ochish
+                  {t('Kabinetni ochish')}
                 </Button>
               </form>
               {accountExists && (
                 <p className="mt-3 text-sm">
-                  <a href="#kirish" className="font-medium underline underline-offset-4">Kirish sahifasiga oʻtish</a>
+                  <a href="#kirish" className="font-medium underline underline-offset-4">{t('Kirish sahifasiga oʻtish')}</a>
                 </p>
               )}
             </CardContent>
@@ -181,14 +185,14 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16 lg:py-16">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Kursga yozilish</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('Kursga yozilish')}</h1>
         <p className="mt-3 max-w-[36rem] text-lg text-muted-foreground">
-          Toʻrtta maydon. Administrator qoʻngʻiroq qilib, guruh va birinchi dars kunini kelishib oladi.
+          {t('Toʻrtta maydon. Administrator qoʻngʻiroq qilib, guruh va birinchi dars kunini kelishib oladi.')}
         </p>
 
         <form ref={formRef} noValidate onSubmit={submit} className="mt-10 flex max-w-[36rem] flex-col gap-5">
           <div data-field="fullName">
-            <FormField id="enroll-name" label="Ism va familiya" required error={errors.fullName}>
+            <FormField id="enroll-name" label={t('Ism va familiya')} required error={errors.fullName}>
               <Input
                 className="h-10"
                 autoComplete="name"
@@ -200,7 +204,7 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
             </FormField>
           </div>
           <div data-field="phone">
-            <FormField id="enroll-phone" label="Telefon raqami" required error={errors.phone}>
+            <FormField id="enroll-phone" label={t('Telefon raqami')} required error={errors.phone}>
               <Input
                 className="h-10"
                 type="tel"
@@ -214,11 +218,11 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
             </FormField>
           </div>
           <div data-field="courseId">
-            <FormField id="enroll-course" label="Kurs" required error={errors.courseId}>
+            <FormField id="enroll-course" label={t('Kurs')} required error={errors.courseId}>
               <SimpleSelect
                 id="enroll-course"
                 className="h-10!"
-                placeholder="Kursni tanlang"
+                placeholder={t('Kursni tanlang')}
                 value={form.courseId}
                 onChange={(v) => set('courseId', v)}
                 invalid={!!errors.courseId}
@@ -228,22 +232,22 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
             </FormField>
           </div>
           <div data-field="comment">
-            <FormField id="enroll-comment" label="Izoh" optional description="Masalan, qaysi vaqt sizga qulay.">
+            <FormField id="enroll-comment" label={t('Izoh')} optional description={t('Masalan, qaysi vaqt sizga qulay.')}>
               <Textarea rows={3} value={form.comment} onChange={(e) => set('comment', e.target.value)} {...fieldAria('enroll-comment', null, true)} />
             </FormField>
           </div>
-          {serverError && <FormError title="Ariza yuborilmadi" description={serverError} />}
+          {serverError && <FormError title={t('Ariza yuborilmadi')} description={serverError} />}
           <div>
             <Button type="submit" size="lg" className="px-5" disabled={busy}>
               {busy && <Spinner aria-hidden />}
-              Ariza yuborish
+              {t('Ariza yuborish')}
             </Button>
           </div>
         </form>
       </div>
 
       {/* Tanlangan kurs */}
-      <aside aria-label="Tanlangan kurs" className="lg:sticky lg:top-24 lg:self-start">
+      <aside aria-label={t('Tanlangan kurs')} className="lg:sticky lg:top-24 lg:self-start">
         <Card>
           {selected ? (
             <>
@@ -256,19 +260,19 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
               <CardContent>
                 <dl className="space-y-3 text-sm">
                   <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">Ustoz</dt>
+                    <dt className="text-muted-foreground">{t('Ustoz')}</dt>
                     <dd className="text-right"><TeacherContact name={selected.teacher} phone={selected.teacherPhone} /></dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">Davomiyligi</dt>
-                    <dd className="font-medium">{selected.durationMonths} oy</dd>
+                    <dt className="text-muted-foreground">{t('Davomiyligi')}</dt>
+                    <dd className="font-medium">{selected.durationMonths}{' '}{t('oy')}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">Darslar</dt>
+                    <dt className="text-muted-foreground">{t('Darslar')}</dt>
                     <dd className="text-right font-medium">{selected.scheduleText}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-4 border-t pt-3">
-                    <dt className="text-muted-foreground">Oyiga</dt>
+                    <dt className="text-muted-foreground">{t('Oyiga')}</dt>
                     <dd className="text-right text-lg"><PriceTag course={selected} className="justify-end" /></dd>
                   </div>
                 </dl>
@@ -276,7 +280,7 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
             </>
           ) : (
             <CardContent>
-              <p className="text-sm text-muted-foreground">Kursni tanlang, shu yerda uning narxi va jadvali chiqadi.</p>
+              <p className="text-sm text-muted-foreground">{t('Kursni tanlang, shu yerda uning narxi va jadvali chiqadi.')}</p>
             </CardContent>
           )}
         </Card>

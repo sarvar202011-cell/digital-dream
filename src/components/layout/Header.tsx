@@ -6,7 +6,9 @@ import { useAuth } from '../../context/AuthContext';
 import type { Route } from '../../hooks/useHashRoute';
 import { cn } from '../../utils/format';
 import { Brand } from './Brand';
+import { LanguageSwitch } from './LanguageSwitch';
 import { ThemeToggle } from './ThemeToggle';
+import { t } from '@/i18n';
 
 interface Props {
   route: Route;
@@ -57,20 +59,20 @@ export function SiteHeader({ route, navigate }: Props) {
                 goSection(s.id);
               }}
             >
-              {s.label}
+              {t(s.label)}
             </a>
           </Button>
         ))}
         {isStudent && (
           <Button variant="ghost" className={cn(cls, route === 'kabinet' && 'text-foreground')} asChild>
             <a href="#kabinet" aria-current={route === 'kabinet' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
-              Kabinet
+              {t('Kabinet')}
             </a>
           </Button>
         )}
         {isAdmin && (
           <Button variant="ghost" className={cls} asChild>
-            <a href="#admin" onClick={() => setMenuOpen(false)}>Admin panel</a>
+            <a href="#admin" onClick={() => setMenuOpen(false)}>{t('Admin panel')}</a>
           </Button>
         )}
       </>
@@ -86,40 +88,45 @@ export function SiteHeader({ route, navigate }: Props) {
         navigate('kurslar');
       }}
     >
-      Chiqish
+      {t('Chiqish')}
     </Button>
   ) : (
-    <Button variant="outline" onClick={() => go('kirish')}>Kirish</Button>
+    <Button variant="outline" onClick={() => go('kirish')}>{t('Kirish')}</Button>
   );
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 md:px-6">
         <Brand />
-        <nav aria-label="Asosiy menyu" className="ml-6 hidden items-center gap-1 md:flex">
+        <nav aria-label={t('Asosiy menyu')} className="ml-6 hidden items-center gap-1 md:flex">
           {links(false)}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <LanguageSwitch className="hidden sm:flex" />
           <ThemeToggle />
           {/* Telefonda bu tugma bosh sahifadagi asosiy tugma bilan takrorlanadi, shuning uchun yashiriladi */}
-          <Button className="hidden sm:inline-flex" onClick={() => go('ariza')}>Kursga yozilish</Button>
+          <Button className="hidden sm:inline-flex" onClick={() => go('ariza')}>{t('Kursga yozilish')}</Button>
           {authButton}
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menyuni ochish">
+              <Button variant="ghost" size="icon" className="md:hidden" aria-label={t('Menyuni ochish')}>
                 <Menu />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-72">
               <SheetHeader>
-                <SheetTitle>Menyu</SheetTitle>
-                <SheetDescription className="sr-only">Sayt boʻlimlari</SheetDescription>
+                <SheetTitle>{t('Menyu')}</SheetTitle>
+                <SheetDescription className="sr-only">{t('Sayt boʻlimlari')}</SheetDescription>
               </SheetHeader>
-              <nav aria-label="Asosiy menyu" className="flex flex-col gap-1 px-4">
+              <nav aria-label={t('Asosiy menyu')} className="flex flex-col gap-1 px-4">
                 {links(true)}
               </nav>
-              <div className="mt-auto p-4">
-                <Button className="w-full" size="lg" onClick={() => go('ariza')}>Kursga yozilish</Button>
+              <div className="mt-auto flex flex-col gap-4 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm text-muted-foreground">{t('Sayt tili')}</span>
+                  <LanguageSwitch />
+                </div>
+                <Button className="w-full" size="lg" onClick={() => go('ariza')}>{t('Kursga yozilish')}</Button>
               </div>
             </SheetContent>
           </Sheet>

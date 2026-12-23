@@ -5,8 +5,8 @@ import { hue } from './common';
 
 /** Kurs nomiga qarab mos belgi (lucide ikonkasi) tanlanadi. */
 const ICONS: Array<{ match: RegExp; icon: LucideIcon }> = [
-  { match: /cyber|kiber|xavfsiz|security/i, icon: ShieldCheck },
-  { match: /kompyuter|komputer|savodxon|computer/i, icon: Monitor },
+  { match: /cyber|kiber|xavfsiz|security|кибер|безопас/i, icon: ShieldCheck },
+  { match: /kompyuter|komputer|savodxon|computer|компьют|грамот/i, icon: Monitor },
   { match: /frontend|veb|web|react|java/i, icon: CodeXml },
   { match: /python|backend|dastur/i, icon: SquareTerminal },
   { match: /ingliz|rus|til|ielts|english/i, icon: Languages },
@@ -14,7 +14,7 @@ const ICONS: Array<{ match: RegExp; icon: LucideIcon }> = [
   { match: /dizayn|design|grafik/i, icon: Palette },
 ];
 
-export const courseIconOf = (title: string): LucideIcon => ICONS.find((i) => i.match.test(title))?.icon ?? BookOpen;
+export const courseIconOf = (title: string): LucideIcon => ICONS.find((i) => i.match.test(title.replace(/\u00AD/g, '')))?.icon ?? BookOpen;
 
 /** Kurs belgisi: kurs rangidagi yumshoq fon ustida chiziqli ikonka. */
 export function CourseIcon({ course, size = 'md' }: { course: Pick<Course, 'title' | 'color'>; size?: 'sm' | 'md' }) {

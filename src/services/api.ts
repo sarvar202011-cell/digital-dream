@@ -17,6 +17,7 @@ import type {
   NewStudentPayload, Payment, PaymentFilter, PaymentPayload, RegisterPayload, RevenuePoint,
   StudentCabinet, User,
 } from '../types';
+import { t } from '../i18n';
 import { ApiError, type HttpMethod } from './errors';
 
 export { ApiError };
@@ -69,6 +70,17 @@ function query(params: object): string {
   return entries.length ? `?${new URLSearchParams(entries as Array<[string, string]>).toString()}` : '';
 }
 
+/** Kurs matnlari (nom, tavsif, mavzular) joriy tilga oʻgiriladi; lugʻat: src/i18n/ru.ts. */
+const localizeCourse = (c: Course): Course => ({
+  ...c,
+  title: t(c.title),
+  shortDescription: t(c.shortDescription),
+  description: t(c.description),
+  level: t(c.level),
+  scheduleText: t(c.scheduleText),
+  topics: c.topics.map((x) => t(x)),
+});
+
 export const api = {
   auth: {
     login: (p: LoginPayload) => request<AuthSession>('POST', '/auth/login', p),
@@ -76,15 +88,19 @@ export const api = {
   },
 
   courses: {
-    list: () => request<Course[]>('GET', '/courses'),
-    get: (id: string) => request<Course>('GET', `/courses/${id}`),
+    list: () => request<Course[]>('GET', '/courses').then((l) => l.map(localizeCourse)),
+    get: (id: string) => request<Course>('GET', `/courses/${id}`).then(localizeCourse),
   },
 
   students: {
     list: () => request<User[]>('GET', '/users?role=student'),
     create: (p: NewStudentPayload) => request<User>('POST', '/users', p),
     remove: (id: string) => request<void>('DELETE', `/users/${id}`),
-    cabinet: (id: string) => request<StudentCabinet>('GET', `/students/${id}/cabinet`),
+    cabinet: (id: string) =>
+      request<StudentCabinet>('GET', `/students/${id}/cabinet`).then((c) => ({
+        ...c,
+        groups: c.groups.map((g) => ({ ...g, course: g.course && localizeCourse(g.course) })),
+      })),
   },
 
   groups: {

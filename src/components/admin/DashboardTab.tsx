@@ -8,11 +8,12 @@ import { useApi } from '../../hooks/useApi';
 import type { Route } from '../../hooks/useHashRoute';
 import { api, USE_MOCK } from '../../services/api';
 import type { WeekDay } from '../../types';
-import { addDays, formatDate, MONTHS, toISO, todayDate, WEEKDAYS } from '../../utils/date';
+import { addDays, formatDate, longDate, monthName, toISO, todayDate, weekdayName } from '../../utils/date';
 import { cn, errorMessage, money } from '../../utils/format';
 import { ErrorBox, hue, Loading, PageHeader, PaymentBadge, useConfirm } from '../common';
 import { PaymentChart } from './PaymentChart';
 import { useAdminData } from './useAdminData';
+import { t } from '@/i18n';
 
 /** Koʻrsatkich kartasi: yorliq, katta qiymat, izoh. */
 function Metric({ label, value, children, alert }: { label: string; value: string; children?: ReactNode; alert?: boolean }) {
@@ -44,7 +45,7 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
   const markPaid = async (id: string, name: string) => {
     try {
       await api.payments.markPaid(id);
-      notify(`${name}: toʻlov qabul qilindi`);
+      notify(t('{name}: toʻlov qabul qilindi', { name }));
       reloadAll();
     } catch (e) {
       notify(errorMessage(e), 'error');
@@ -53,13 +54,13 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
 
   const resetDemo = async () => {
     const ok = await confirm.ask({
-      title: 'Namuna maʼlumotlarni tiklaysizmi?',
-      description: 'Barcha oʻzgarishlar oʻchadi va namuna maʼlumotlar qayta yaratiladi.',
-      actionLabel: 'Ha, tiklash',
+      title: t('Namuna maʼlumotlarni tiklaysizmi?'),
+      description: t('Barcha oʻzgarishlar oʻchadi va namuna maʼlumotlar qayta yaratiladi.'),
+      actionLabel: t('Ha, tiklash'),
     });
     if (!ok) return;
     await api.resetDemo();
-    notify('Namuna maʼlumotlar tiklandi');
+    notify(t('Namuna maʼlumotlar tiklandi'));
     reloadAll();
   };
 
@@ -68,7 +69,8 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
 
   const s = stats.data;
   const now = todayDate();
-  const weekday = WEEKDAYS.find((w) => w.value === now.getDay())?.long ?? '';
+  const weekday = weekdayName(now.getDay());
+  const month = monthName(now.getMonth());
   const change = s.prevMonthToDateRevenue ? Math.round(((s.monthRevenue - s.prevMonthToDateRevenue) / s.prevMonthToDateRevenue) * 100) : null;
   const withoutGroup = admin.data.students.filter((u) => !admin.data!.groups.some((g) => g.studentIds.includes(u.id))).length;
   const weekAhead = toISO(addDays(now, 7));
@@ -84,24 +86,24 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
     <div>
       {confirm.element}
       <PageHeader
-        title="Boshqaruv paneli"
-        subtitle={`${weekday}, ${now.getDate()}-${MONTHS[now.getMonth()].toLowerCase()}`}
-        actions={USE_MOCK && <Button variant="outline" size="sm" onClick={resetDemo}>Namuna maʼlumotlarni tiklash</Button>}
+        title={t('Boshqaruv paneli')}
+        subtitle={longDate(now)}
+        actions={USE_MOCK && <Button variant="outline" size="sm" onClick={resetDemo}>{t('Namuna maʼlumotlarni tiklash')}</Button>}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Oʻquvchilar" value={String(s.totalStudents)}>
-          {withoutGroup ? `${withoutGroup} nafari hali guruhsiz` : 'Hammasi guruhlarda'}
+        <Metric label={t('Oʻquvchilar')} value={String(s.totalStudents)}>
+          {withoutGroup ? t('{n} nafari hali guruhsiz', { n: withoutGroup }) : t('Hammasi guruhlarda')}
         </Metric>
-        <Metric label="Faol guruhlar" value={String(s.activeGroups)}>
-          Bugun {todayGroups.length} ta guruhda dars
+        <Metric label={t('Faol guruhlar')} value={String(s.activeGroups)}>
+          {t('Bugun {n} ta guruhda dars', { n: todayGroups.length })}
         </Metric>
-        <Metric label={`${MONTHS[now.getMonth()]} tushumi`} value={money(s.monthRevenue)}>
+        <Metric label={t('{month} tushumi', { month, monthLower: month.toLowerCase() })} value={money(s.monthRevenue)}>
           {change === null ? (
-            `${s.paidCount} ta toʻlov`
+            t('{n} ta toʻlov', { n: s.paidCount })
           ) : (
             <>
-              Oʻtgan oyning shu davriga nisbatan{' '}
+              {t('Oʻtgan oyning shu davriga nisbatan')}{' '}
               <b className={cn('font-medium', change >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
                 {change >= 0 ? '+' : '−'}
                 {Math.abs(change)}%
@@ -109,8 +111,8 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
             </>
           )}
         </Metric>
-        <Metric label="Qarzdorlik" value={money(s.overdueAmount)} alert={s.overdueCount > 0}>
-          {s.overdueCount} ta toʻlov kechikkan, yana {s.pendingCount} tasi kutilmoqda
+        <Metric label={t('Qarzdorlik')} value={money(s.overdueAmount)} alert={s.overdueCount > 0}>
+          {t('{a} ta toʻlov kechikkan, yana {b} tasi kutilmoqda', { a: s.overdueCount, b: s.pendingCount })}
         </Metric>
       </div>
 
@@ -122,11 +124,11 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
         {/* Yaqin va kechikkan toʻlovlar */}
         <Card>
           <CardHeader>
-            <CardTitle><h2>Toʻlov muddati yaqin</h2></CardTitle>
-            <CardDescription>Kechikkanlar va keyingi 7 kun</CardDescription>
+            <CardTitle><h2>{t('Toʻlov muddati yaqin')}</h2></CardTitle>
+            <CardDescription>{t('Kechikkanlar va keyingi 7 kun')}</CardDescription>
             <CardAction>
               <Button variant="ghost" size="sm" onClick={() => navigate('admin-tolovlar')}>
-                Barcha toʻlovlar <ArrowRight data-icon="inline-end" />
+                {t('Barcha toʻlovlar')}{' '}<ArrowRight data-icon="inline-end" />
               </Button>
             </CardAction>
           </CardHeader>
@@ -144,15 +146,15 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
                         </p>
                       </div>
                       <PaymentBadge status={p.status} />
-                      <Button size="sm" variant="outline" aria-label={`${name}: toʻlandi deb belgilash`} onClick={() => markPaid(p.id, name)}>
-                        Toʻlandi
+                      <Button size="sm" variant="outline" aria-label={t('{name}: toʻlandi deb belgilash', { name })} onClick={() => markPaid(p.id, name)}>
+                        {t('Toʻlandi')}
                       </Button>
                     </li>
                   );
                 })}
               </ul>
             ) : (
-              <p className="text-muted-foreground">Yaqin 7 kunda toʻlov muddati yoʻq.</p>
+              <p className="text-muted-foreground">{t('Yaqin 7 kunda toʻlov muddati yoʻq.')}</p>
             )}
           </CardContent>
         </Card>
@@ -160,11 +162,11 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
         {/* Bugungi darslar */}
         <Card>
           <CardHeader>
-            <CardTitle><h2>Bugungi darslar</h2></CardTitle>
+            <CardTitle><h2>{t('Bugungi darslar')}</h2></CardTitle>
             <CardDescription>{weekday}</CardDescription>
             <CardAction>
               <Button variant="ghost" size="sm" onClick={() => navigate('admin-davomat')}>
-                Davomat <ArrowRight data-icon="inline-end" />
+                {t('Davomat')}{' '}<ArrowRight data-icon="inline-end" />
               </Button>
             </CardAction>
           </CardHeader>
@@ -181,21 +183,21 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
                         <p className="font-medium">
                           {c?.title} <span className="font-normal text-muted-foreground tabular-nums">{g.name}</span>
                         </p>
-                        <p className="text-sm text-muted-foreground">{g.teacher}, {g.studentIds.length} oʻquvchi</p>
+                        <p className="text-sm text-muted-foreground">{g.teacher}, {t('{n} oʻquvchi', { n: g.studentIds.length })}</p>
                       </div>
                     </li>
                   );
                 })}
               </ul>
             ) : (
-              <p className="text-muted-foreground">Bugun dars yoʻq.</p>
+              <p className="text-muted-foreground">{t('Bugun dars yoʻq.')}</p>
             )}
             {s.newApplications > 0 && (
               <Alert className="mt-5" role="status">
                 <Info />
-                <AlertTitle>{s.newApplications} ta yangi ariza</AlertTitle>
+                <AlertTitle>{t('{n} ta yangi ariza', { n: s.newApplications })}</AlertTitle>
                 <AlertAction>
-                  <Button size="sm" onClick={() => navigate('admin-arizalar')}>Koʻrib chiqish</Button>
+                  <Button size="sm" onClick={() => navigate('admin-arizalar')}>{t('Koʻrib chiqish')}</Button>
                 </AlertAction>
               </Alert>
             )}

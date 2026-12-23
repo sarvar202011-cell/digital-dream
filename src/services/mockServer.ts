@@ -10,7 +10,8 @@ import type {
   RegisterPayload, RevenuePoint, StudentCabinet, User,
 } from '../types';
 import { createSeed, SEED_VERSION, type MockDB, type UserRecord } from '../data/mockData';
-import { addMonths, addMonthsISO, MONTHS_SHORT, toISO, today, todayDate } from '../utils/date';
+import { t } from '../i18n';
+import { addMonths, addMonthsISO, monthShort, toISO, today, todayDate } from '../utils/date';
 import { formatPhone, phoneKey, uid } from '../utils/format';
 import { ApiError, type HttpMethod } from './errors';
 
@@ -44,8 +45,9 @@ function persist(): void {
 
 /* ---------- Yordamchilar ---------- */
 
+/** Xato xabari foydalanuvchi tilida qaytariladi (kalit — oʻzbekcha matn). */
 function fail(status: number, message: string): never {
-  throw new ApiError(status, message);
+  throw new ApiError(status, t(message));
 }
 
 function publicUser(u: UserRecord): User {
@@ -404,7 +406,7 @@ on('GET', '/stats/revenue', ({ query }) => {
     const list = db.payments.filter((p) => p.status === 'tolangan' && p.paidDate?.startsWith(month));
     points.push({
       month,
-      label: `${MONTHS_SHORT[d.getMonth()]}${d.getMonth() === 0 || i === months - 1 ? ` ${String(d.getFullYear()).slice(2)}` : ''}`,
+      label: `${monthShort(d.getMonth())}${d.getMonth() === 0 || i === months - 1 ? ` ${String(d.getFullYear()).slice(2)}` : ''}`,
       total: list.reduce((s, p) => s + p.amount, 0),
       count: list.length,
     });

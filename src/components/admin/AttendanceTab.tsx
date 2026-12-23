@@ -14,6 +14,7 @@ import { daysLabel, formatDate, parseISO, today, todayDate } from '../../utils/d
 import { ATTENDANCE_LABEL, cn, errorMessage } from '../../utils/format';
 import { DatePicker, Empty, ErrorBox, Loading, PageHeader, SimpleSelect, useConfirm } from '../common';
 import { useAdminData } from './useAdminData';
+import { t } from '@/i18n';
 
 const OPTIONS: AttendanceStatus[] = ['keldi', 'kelmadi', 'sababli'];
 
@@ -84,9 +85,9 @@ export function AttendanceTab() {
   const guard = async (apply: () => void) => {
     if (dirty) {
       const ok = await confirm.ask({
-        title: 'Davomat saqlanmagan',
-        description: 'Belgilangan davomat saqlanmagan. Oʻzgarishlarni tashlab, davom etasizmi?',
-        actionLabel: 'Ha, tashlash',
+        title: t('Davomat saqlanmagan'),
+        description: t('Belgilangan davomat saqlanmagan. Oʻzgarishlarni tashlab, davom etasizmi?'),
+        actionLabel: t('Ha, tashlash'),
       });
       if (!ok) return;
     }
@@ -104,7 +105,7 @@ export function AttendanceTab() {
         date,
         records: students.filter((s) => draft[s]).map((studentId) => ({ studentId, status: draft[studentId] })),
       });
-      notify(`${formatDate(date)} davomati saqlandi`);
+      notify(t('{date} davomati saqlandi', { date: formatDate(date) }));
       records.reload();
     } catch (e) {
       notify(errorMessage(e), 'error');
@@ -116,11 +117,11 @@ export function AttendanceTab() {
   return (
     <div>
       {confirm.element}
-      <PageHeader title="Davomat" subtitle="Guruh va sanani tanlang, har bir oʻquvchini belgilang va saqlang." />
+      <PageHeader title={t('Davomat')} subtitle={t('Guruh va sanani tanlang, har bir oʻquvchini belgilang va saqlang.')} />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,320px)_220px] sm:items-end">
         <div className="grid gap-1.5">
-          <Label htmlFor="att-group">Guruh</Label>
+          <Label htmlFor="att-group">{t('Guruh')}</Label>
           <SimpleSelect
             id="att-group"
             value={groupId}
@@ -129,20 +130,20 @@ export function AttendanceTab() {
           />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="att-date">Sana</Label>
+          <Label htmlFor="att-date">{t('Sana')}</Label>
           <DatePicker id="att-date" value={date} max={today()} onChange={(v) => void guard(() => setDate(v))} />
         </div>
       </div>
 
       {group && (
         <p className="mb-5 text-sm text-muted-foreground">
-          Jadval: {daysLabel(group.schedule.days)}, {group.schedule.time}. Ustoz: {group.teacher}.
+          {t('Jadval: {days}, {time}. Ustoz: {teacher}.', { days: daysLabel(group.schedule.days), time: group.schedule.time, teacher: group.teacher })}
         </p>
       )}
       {group && !isLessonDay && (
         <Alert className="mb-5 max-w-3xl border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300">
           <TriangleAlert />
-          <AlertTitle>{formatDate(date)} bu guruhning dars kuni emas.</AlertTitle>
+          <AlertTitle>{t('{date} bu guruhning dars kuni emas.', { date: formatDate(date) })}</AlertTitle>
         </Alert>
       )}
 
@@ -151,8 +152,8 @@ export function AttendanceTab() {
         <CardHeader className="border-b bg-muted/40 py-4">
           <CardTitle className="text-base"><h2 className="tabular-nums">{formatDate(date)}</h2></CardTitle>
           <CardDescription aria-live="polite">
-            Belgilangan: <span className="tabular-nums">{marked} / {students.length}</span>
-            {dirty && <span className="ml-2 font-medium text-destructive">Saqlanmagan</span>}
+            {t('Belgilangan:')} <span className="tabular-nums">{marked} / {students.length}</span>
+            {dirty && <span className="ml-2 font-medium text-destructive">{t('Saqlanmagan')}</span>}
           </CardDescription>
           <CardAction className="flex flex-wrap justify-end gap-2">
             <Button
@@ -161,11 +162,11 @@ export function AttendanceTab() {
               disabled={!students.length || marked === students.length || records.loading}
               onClick={fillRest}
             >
-              {marked ? 'Qolganlari keldi' : 'Hammasi keldi'}
+              {marked ? t('Qolganlari keldi') : t('Hammasi keldi')}
             </Button>
             <Button size="sm" disabled={saving || !students.length || future || !dirty} onClick={save}>
               {saving && <Spinner aria-hidden />}
-              Davomatni saqlash
+              {t('Davomatni saqlash')}
             </Button>
           </CardAction>
         </CardHeader>
@@ -174,7 +175,7 @@ export function AttendanceTab() {
           <Loading />
         ) : students.length === 0 ? (
           <div className="p-5">
-            <Empty compact title="Guruhda oʻquvchi yoʻq" description="Oʻquvchilarni «Guruhlar» boʻlimida qoʻshing." />
+            <Empty compact title={t('Guruhda oʻquvchi yoʻq')} description={t('Oʻquvchilarni «Guruhlar» boʻlimida qoʻshing.')} />
           </div>
         ) : (
           <ul className={cn('divide-y', records.loading && 'opacity-60')} aria-busy={records.loading || undefined}>
@@ -192,7 +193,7 @@ export function AttendanceTab() {
                     variant="outline"
                     spacing={0}
                     size="sm"
-                    aria-label={`${name}: davomat`}
+                    aria-label={t('{name}: davomat', { name })}
                     className="col-start-2 w-full sm:col-start-auto sm:w-auto"
                     disabled={records.loading}
                     value={draft[sid] ?? ''}
@@ -200,7 +201,7 @@ export function AttendanceTab() {
                   >
                     {OPTIONS.map((o) => (
                       <ToggleGroupItem key={o} value={o} className={cn('flex-1 px-3 sm:flex-none', ON[o])}>
-                        {ATTENDANCE_LABEL[o]}
+                        {t(ATTENDANCE_LABEL[o])}
                       </ToggleGroupItem>
                     ))}
                   </ToggleGroup>
@@ -212,21 +213,21 @@ export function AttendanceTab() {
       </Card>
 
       {/* Tarix */}
-      <h2 className="mt-10 text-xl font-semibold tracking-tight">Oldingi darslar</h2>
+      <h2 className="mt-10 text-xl font-semibold tracking-tight">{t('Oldingi darslar')}</h2>
       <p className="mt-1 mb-4 text-sm text-muted-foreground">
-        Sanani bosib, oʻsha kun davomatini oching.{' '}
-        {OPTIONS.map((k) => `${CELL[k].sym} ${ATTENDANCE_LABEL[k].toLowerCase()}`).join(', ')}.
+        {t('Sanani bosib, oʻsha kun davomatini oching.')}{' '}
+        {OPTIONS.map((k) => `${t(CELL[k].sym)} ${t(ATTENDANCE_LABEL[k]).toLowerCase()}`).join(', ')}.
       </p>
       {history.dates.length === 0 ? (
-        <Empty compact title="Davomat hali yuritilmagan" description="Birinchi darsdan keyin shu yerda chiqadi." />
+        <Empty compact title={t('Davomat hali yuritilmagan')} description={t('Birinchi darsdan keyin shu yerda chiqadi.')} />
       ) : (
         <Card className="py-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <caption className="sr-only">{group?.name} guruhining oxirgi darslardagi davomati</caption>
+              <caption className="sr-only">{t('{group} guruhining oxirgi darslardagi davomati', { group: group?.name ?? '' })}</caption>
               <thead className="border-b bg-muted/40 text-muted-foreground">
                 <tr>
-                  <th scope="col" className="sticky left-0 bg-muted px-4 py-2.5 font-medium">Oʻquvchi</th>
+                  <th scope="col" className="sticky left-0 bg-muted px-4 py-2.5 font-medium">{t('Oʻquvchi')}</th>
                   {history.dates.map((d) => (
                     <th key={d} scope="col" className="px-1 py-2 text-center font-medium">
                       <Button
@@ -234,14 +235,14 @@ export function AttendanceTab() {
                         size="sm"
                         onClick={() => d !== date && void guard(() => setDate(d))}
                         aria-pressed={d === date}
-                        aria-label={`${formatDate(d)} davomatini ochish`}
+                        aria-label={t('{date} davomatini ochish', { date: formatDate(d) })}
                         className="tabular-nums"
                       >
                         {formatDate(d).slice(0, 5)}
                       </Button>
                     </th>
                   ))}
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Qatnashuv</th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">{t('Qatnashuv')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -258,13 +259,13 @@ export function AttendanceTab() {
                         <td key={history.dates[i]} className="px-1 py-1.5 text-center">
                           {v ? (
                             <span className={cn('inline-grid size-8 place-items-center rounded-md font-semibold', CELL[v].cls)}>
-                              <span aria-hidden>{CELL[v].sym}</span>
-                              <span className="sr-only">{ATTENDANCE_LABEL[v]}</span>
+                              <span aria-hidden>{t(CELL[v].sym)}</span>
+                              <span className="sr-only">{t(ATTENDANCE_LABEL[v])}</span>
                             </span>
                           ) : (
                             <>
                               <span aria-hidden className="text-muted-foreground">–</span>
-                              <span className="sr-only">Belgilanmagan</span>
+                              <span className="sr-only">{t('Belgilanmagan')}</span>
                             </>
                           )}
                         </td>

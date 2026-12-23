@@ -27,12 +27,13 @@ import {
   SimpleSelect,
 } from '../common';
 import { useAdminData, type AdminData } from './useAdminData';
+import { t } from '@/i18n';
 
 const STATUSES: PaymentStatus[] = ['tolangan', 'kutilmoqda', 'kechikkan'];
 const ORDER: Record<PaymentStatus, number> = { kechikkan: 0, kutilmoqda: 1, tolangan: 2 };
 const ALL = 'all';
 const PAY_FORM = 'payment-form';
-const plain = (n: number) => money(n).replace(' soʻm', '');
+const plain = (n: number) => money(n).replace(` ${t('soʻm')}`, '');
 
 /* ---------- Toʻlov qoʻshish / tahrirlash oynasi ---------- */
 function PaymentDialog({ open, data, initial, onSaved, onClose }: {
@@ -87,9 +88,9 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const next: typeof errors = {};
-    if (!form.groupId) next.groupId = 'Guruhni tanlang.';
-    if (!form.amount || form.amount < 1000) next.amount = 'Summani kiriting (kamida 1 000 soʻm).';
-    if (!form.nextPaymentDate) next.nextPaymentDate = 'Sanani kiriting.';
+    if (!form.groupId) next.groupId = t('Guruhni tanlang.');
+    if (!form.amount || form.amount < 1000) next.amount = t('Summani kiriting (kamida 1 000 soʻm).');
+    if (!form.nextPaymentDate) next.nextPaymentDate = t('Sanani kiriting.');
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true);
@@ -97,7 +98,7 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
     try {
       if (initial) await api.payments.update(initial.id, form);
       else await api.payments.create(form);
-      notify(initial ? 'Oʻzgarishlar saqlandi' : 'Toʻlov qoʻshildi');
+      notify(initial ? t('Oʻzgarishlar saqlandi') : t('Toʻlov qoʻshildi'));
       onSaved();
     } catch (error) {
       setServerError(errorMessage(error));
@@ -111,7 +112,7 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
     setBusy(true);
     try {
       await api.payments.remove(initial.id);
-      notify('Toʻlov oʻchirildi');
+      notify(t('Toʻlov oʻchirildi'));
       onSaved();
     } catch (error) {
       setServerError(errorMessage(error));
@@ -124,37 +125,37 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
   return (
     <FormDialog
       open={open}
-      title={initial ? 'Toʻlovni tahrirlash' : 'Yangi toʻlov'}
+      title={initial ? t('Toʻlovni tahrirlash') : t('Yangi toʻlov')}
       onClose={onClose}
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           {initial ? (
             confirmDelete ? (
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Oʻchirishni tasdiqlash">
-                <span className="text-sm font-medium text-destructive">Toʻlov yozuvi oʻchirilsinmi?</span>
-                <Button size="sm" variant="destructive" disabled={busy} onClick={remove}>Ha, oʻchirish</Button>
-                <Button ref={keepRef} size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>Yoʻq</Button>
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Oʻchirishni tasdiqlash')}>
+                <span className="text-sm font-medium text-destructive">{t('Toʻlov yozuvi oʻchirilsinmi?')}</span>
+                <Button size="sm" variant="destructive" disabled={busy} onClick={remove}>{t('Ha, oʻchirish')}</Button>
+                <Button ref={keepRef} size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>{t('Yoʻq')}</Button>
               </div>
             ) : (
               <Button ref={deleteRef} size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirmDelete(true)}>
-                <Trash2 data-icon="inline-start" /> Oʻchirish
+                <Trash2 data-icon="inline-start" />{' '}{t('Oʻchirish')}
               </Button>
             )
           ) : (
             <span />
           )}
           <div className="ml-auto flex gap-2">
-            <Button variant="outline" onClick={onClose}>Bekor qilish</Button>
+            <Button variant="outline" onClick={onClose}>{t('Bekor qilish')}</Button>
             <Button type="submit" form={PAY_FORM} disabled={busy}>
               {busy && !confirmDelete && <Spinner aria-hidden />}
-              {initial ? 'Saqlash' : 'Toʻlov qoʻshish'}
+              {initial ? t('Saqlash') : t('Toʻlov qoʻshish')}
             </Button>
           </div>
         </div>
       }
     >
       <form id={PAY_FORM} noValidate onSubmit={submit} className="flex flex-col gap-5">
-        <FormField id="p-student" label="Oʻquvchi">
+        <FormField id="p-student" label={t('Oʻquvchi')}>
           <SimpleSelect
             id="p-student"
             value={form.studentId}
@@ -166,10 +167,10 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
           />
         </FormField>
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormField id="p-group" label="Guruh" required error={errors.groupId}>
+          <FormField id="p-group" label={t('Guruh')} required error={errors.groupId}>
             <SimpleSelect
               id="p-group"
-              placeholder="Tanlang…"
+              placeholder={t('Tanlang…')}
               value={form.groupId}
               onChange={(v) => setForm({ ...form, groupId: v, amount: initial ? form.amount : priceOf(v) })}
               invalid={!!errors.groupId}
@@ -177,7 +178,7 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
               options={groupOptions.map((g) => ({ value: g.id, label: g.name }))}
             />
           </FormField>
-          <FormField id="p-amount" label="Summa, soʻm" required error={errors.amount}>
+          <FormField id="p-amount" label={t('Summa, soʻm')} required error={errors.amount}>
             <Input
               inputMode="numeric"
               className="tabular-nums"
@@ -187,7 +188,7 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
             />
           </FormField>
         </div>
-        <FormField id="p-status" label="Holat">
+        <FormField id="p-status" label={t('Holat')}>
           <SimpleSelect
             id="p-status"
             value={form.status}
@@ -195,11 +196,11 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
               const status = v as PaymentStatus;
               setForm({ ...form, status, paidDate: status === 'tolangan' ? form.paidDate ?? today() : null });
             }}
-            options={STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABEL[s] }))}
+            options={STATUSES.map((s) => ({ value: s, label: t(PAYMENT_STATUS_LABEL[s]) }))}
           />
         </FormField>
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormField id="p-paid" label="Toʻlangan sana" description={!paid ? 'Holat «Toʻlangan» boʻlganda kiritiladi' : undefined}>
+          <FormField id="p-paid" label={t('Toʻlangan sana')} description={!paid ? t('Holat «Toʻlangan» boʻlganda kiritiladi') : undefined}>
             <DatePicker
               id="p-paid"
               disabled={!paid}
@@ -215,7 +216,7 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
               }
             />
           </FormField>
-          <FormField id="p-next" label={paid ? 'Keyingi toʻlov sanasi' : 'Toʻlov muddati'} required error={errors.nextPaymentDate}>
+          <FormField id="p-next" label={paid ? t('Keyingi toʻlov sanasi') : t('Toʻlov muddati')} required error={errors.nextPaymentDate}>
             <DatePicker
               id="p-next"
               value={form.nextPaymentDate || null}
@@ -225,9 +226,9 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
             />
           </FormField>
         </div>
-        <FormField id="p-note" label="Izoh" optional>
+        <FormField id="p-note" label={t('Izoh')} optional>
           <Input
-            placeholder="Masalan: naqd, Click, chegirma"
+            placeholder={t('Masalan: naqd, Click, chegirma')}
             value={form.note ?? ''}
             onChange={(e) => setForm({ ...form, note: e.target.value || undefined })}
             {...fieldAria('p-note')}
@@ -280,14 +281,14 @@ export function PaymentsTab() {
   const filtered = Boolean(q || status !== ALL || groupId !== ALL);
 
   const of = (s: PaymentStatus) => all.filter((p) => p.status === s);
-  const total = (ps: Payment[]) => ps.reduce((t, p) => t + p.amount, 0);
+  const total = (ps: Payment[]) => ps.reduce((sum, p) => sum + p.amount, 0);
   const month = today().slice(0, 7);
   const monthPaid = of('tolangan').filter((p) => p.paidDate?.startsWith(month));
 
   const summary: Array<{ status: PaymentStatus; label: string; value: number; note: string }> = [
-    { status: 'kechikkan', label: 'Kechikkan', value: total(of('kechikkan')), note: `${of('kechikkan').length} ta toʻlov, muddati oʻtgan` },
-    { status: 'kutilmoqda', label: 'Kutilmoqda', value: total(of('kutilmoqda')), note: `${of('kutilmoqda').length} ta toʻlov` },
-    { status: 'tolangan', label: 'Shu oy toʻlangan', value: total(monthPaid), note: `${monthPaid.length} ta toʻlov` },
+    { status: 'kechikkan', label: t('Kechikkan'), value: total(of('kechikkan')), note: t('{n} ta toʻlov, muddati oʻtgan', { n: of('kechikkan').length }) },
+    { status: 'kutilmoqda', label: t('Kutilmoqda'), value: total(of('kutilmoqda')), note: t('{n} ta toʻlov', { n: of('kutilmoqda').length }) },
+    { status: 'tolangan', label: t('Shu oy toʻlangan'), value: total(monthPaid), note: t('{n} ta toʻlov', { n: monthPaid.length }) },
   ];
 
   const openDialog = (p: Payment | 'new') => {
@@ -298,7 +299,7 @@ export function PaymentsTab() {
   const markPaid = async (p: Payment) => {
     try {
       await api.payments.markPaid(p.id);
-      notify(`${lookup.studentName(p.studentId)}: toʻlov qabul qilindi`);
+      notify(t('{name}: toʻlov qabul qilindi', { name: lookup.studentName(p.studentId) }));
       payments.reload();
     } catch (e) {
       notify(errorMessage(e), 'error');
@@ -308,11 +309,11 @@ export function PaymentsTab() {
   const actions = (p: Payment, name: string) => (
     <div className="flex items-center justify-end gap-1">
       {p.status !== 'tolangan' && (
-        <Button size="sm" variant="outline" aria-label={`${name}: toʻlandi deb belgilash`} onClick={() => markPaid(p)}>
-          <Check data-icon="inline-start" /> Toʻlandi
+        <Button size="sm" variant="outline" aria-label={t('{name}: toʻlandi deb belgilash', { name })} onClick={() => markPaid(p)}>
+          <Check data-icon="inline-start" />{' '}{t('Toʻlandi')}
         </Button>
       )}
-      <Button variant="ghost" size="icon-sm" aria-label={`${name} toʻlovini tahrirlash`} onClick={() => openDialog(p)}>
+      <Button variant="ghost" size="icon-sm" aria-label={t('{name} toʻlovini tahrirlash', { name })} onClick={() => openDialog(p)}>
         <Pencil />
       </Button>
     </div>
@@ -321,11 +322,11 @@ export function PaymentsTab() {
   return (
     <div>
       <PageHeader
-        title="Toʻlovlar"
-        subtitle="Summa, toʻlangan va keyingi toʻlov sanalari, holat."
+        title={t('Toʻlovlar')}
+        subtitle={t('Summa, toʻlangan va keyingi toʻlov sanalari, holat.')}
         actions={
           <Button onClick={() => openDialog('new')}>
-            <Plus data-icon="inline-start" /> Toʻlov qoʻshish
+            <Plus data-icon="inline-start" />{' '}{t('Toʻlov qoʻshish')}
           </Button>
         }
       />
@@ -359,7 +360,7 @@ export function PaymentsTab() {
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">{c.note}</span>
               <span className={cn('mt-2 block text-xs font-medium', !on && 'text-muted-foreground')}>
-                {on ? 'Filtr yoqilgan, olib tashlash uchun bosing' : 'Roʻyxatda koʻrsatish'}
+                {on ? t('Filtr yoqilgan, olib tashlash uchun bosing') : t('Roʻyxatda koʻrsatish')}
               </span>
             </button>
           );
@@ -368,37 +369,37 @@ export function PaymentsTab() {
 
       <div className="mb-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_180px] sm:items-end">
         <div className="grid gap-1.5">
-          <Label htmlFor="pay-q">Qidirish</Label>
+          <Label htmlFor="pay-q">{t('Qidirish')}</Label>
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="pay-q" type="search" placeholder="Oʻquvchi ismi" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input id="pay-q" type="search" placeholder={t('Oʻquvchi ismi')} className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="pay-status">Holat</Label>
+          <Label htmlFor="pay-status">{t('Holat')}</Label>
           <SimpleSelect
             id="pay-status"
             value={status}
             onChange={(v) => setStatus(v as PaymentStatus | typeof ALL)}
-            options={[{ value: ALL, label: 'Barchasi' }, ...STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABEL[s] }))]}
+            options={[{ value: ALL, label: t('Barchasi') }, ...STATUSES.map((s) => ({ value: s, label: t(PAYMENT_STATUS_LABEL[s]) }))]}
           />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="pay-group">Guruh</Label>
+          <Label htmlFor="pay-group">{t('Guruh')}</Label>
           <SimpleSelect
             id="pay-group"
             value={groupId}
             onChange={setGroupId}
-            options={[{ value: ALL, label: 'Barchasi' }, ...admin.data.groups.map((g) => ({ value: g.id, label: g.name }))]}
+            options={[{ value: ALL, label: t('Barchasi') }, ...admin.data.groups.map((g) => ({ value: g.id, label: g.name }))]}
           />
         </div>
       </div>
-      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">{list.length} ta toʻlov</p>
+      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">{t('{n} ta toʻlov', { n: list.length })}</p>
 
       {list.length === 0 ? (
         <Empty
-          title="Mos toʻlov yoʻq"
-          description="Qidiruv yoki filtrlarni oʻzgartiring."
+          title={t('Mos toʻlov yoʻq')}
+          description={t('Qidiruv yoki filtrlarni oʻzgartiring.')}
           action={
             filtered && (
               <Button
@@ -409,7 +410,7 @@ export function PaymentsTab() {
                   setGroupId(ALL);
                 }}
               >
-                Filtrlarni tozalash
+                {t('Filtrlarni tozalash')}
               </Button>
             )
           }
@@ -428,10 +429,10 @@ export function PaymentsTab() {
                   <PaymentBadge status={p.status} />
                 </div>
                 <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-                  <div><dt className="text-muted-foreground">Summa</dt><dd className="font-medium tabular-nums">{plain(p.amount)}</dd></div>
-                  <div><dt className="text-muted-foreground">Toʻlangan</dt><dd className="font-medium tabular-nums">{formatDate(p.paidDate)}</dd></div>
+                  <div><dt className="text-muted-foreground">{t('Summa')}</dt><dd className="font-medium tabular-nums">{plain(p.amount)}</dd></div>
+                  <div><dt className="text-muted-foreground">{t('Toʻlangan sana')}</dt><dd className="font-medium tabular-nums">{formatDate(p.paidDate)}</dd></div>
                   <div>
-                    <dt className="text-muted-foreground">{p.status === 'tolangan' ? 'Keyingi' : 'Muddat'}</dt>
+                    <dt className="text-muted-foreground">{p.status === 'tolangan' ? t('Keyingi') : t('Muddat')}</dt>
                     <dd className={cn('font-medium tabular-nums', p.status === 'kechikkan' && 'text-destructive')}>{formatDate(p.nextPaymentDate)}</dd>
                   </div>
                 </dl>
@@ -442,16 +443,16 @@ export function PaymentsTab() {
 
           {/* Katta ekranda: jadval */}
           <div className="hidden lg:block">
-            <Table aria-label="Toʻlovlar roʻyxati">
+            <Table aria-label={t('Toʻlovlar roʻyxati')}>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-4">Oʻquvchi</TableHead>
-                  <TableHead>Guruh</TableHead>
-                  <TableHead className="text-right">Summa</TableHead>
-                  <TableHead>Toʻlangan</TableHead>
-                  <TableHead>Keyingi toʻlov / muddat</TableHead>
-                  <TableHead>Holat</TableHead>
-                  <TableHead className="pr-4"><span className="sr-only">Amallar</span></TableHead>
+                  <TableHead className="pl-4">{t('Oʻquvchi')}</TableHead>
+                  <TableHead>{t('Guruh')}</TableHead>
+                  <TableHead className="text-right">{t('Summa')}</TableHead>
+                  <TableHead>{t('Toʻlangan sana')}</TableHead>
+                  <TableHead>{t('Keyingi toʻlov / muddat')}</TableHead>
+                  <TableHead>{t('Holat')}</TableHead>
+                  <TableHead className="pr-4"><span className="sr-only">{t('Amallar')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -477,7 +478,7 @@ export function PaymentsTab() {
           {list.length > limit && (
             <div className="border-t p-4 text-center">
               <Button variant="outline" onClick={() => setLimit((l) => l + 40)}>
-                Yana {Math.min(40, list.length - limit)} tasini koʻrsatish
+                {t('Yana {n} tasini koʻrsatish', { n: Math.min(40, list.length - limit) })}
               </Button>
             </div>
           )}

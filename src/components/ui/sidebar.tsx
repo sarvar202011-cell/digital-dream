@@ -21,6 +21,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { PanelLeftIcon } from "lucide-react"
+import { t } from '@/i18n';
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
@@ -193,8 +194,8 @@ function Sidebar({
           side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Admin menyusi</SheetTitle>
-            <SheetDescription>Admin boʻlimlari</SheetDescription>
+            <SheetTitle>{t('Admin menyusi')}</SheetTitle>
+            <SheetDescription>{t('Admin boʻlimlari')}</SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
@@ -269,7 +270,7 @@ function SidebarTrigger({
       {...props}
     >
       <PanelLeftIcon />
-      <span className="sr-only">Menyuni ochish yoki yopish</span>
+      <span className="sr-only">{t('Menyuni ochish yoki yopish')}</span>
     </Button>
   )
 }
@@ -281,10 +282,10 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Menyuni ochish yoki yopish"
+      aria-label={t('Menyuni ochish yoki yopish')}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="Menyuni ochish yoki yopish"
+      title={t('Menyuni ochish yoki yopish')}
       className={cn(
         "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",

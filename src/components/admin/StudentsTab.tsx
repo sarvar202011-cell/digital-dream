@@ -17,6 +17,7 @@ import { errorMessage, PAYMENT_STATUS_LABEL } from '../../utils/format';
 import { ChoiceList } from '../ChoiceList';
 import { Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, Loading, PageHeader, PaymentBadge, SimpleSelect, useConfirm } from '../common';
 import { useAdminData } from './useAdminData';
+import { t } from '@/i18n';
 
 const STUDENT_FORM = 'student-form';
 const NO_GROUP = 'none';
@@ -36,8 +37,8 @@ function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; grou
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const next: typeof errors = {};
-    if (form.fullName.trim().length < 3) next.fullName = 'Ism va familiyani toʻliq yozing.';
-    if (!form.phone.trim()) next.phone = 'Telefon raqamini kiriting.';
+    if (form.fullName.trim().length < 3) next.fullName = t('Ism va familiyani toʻliq yozing.');
+    if (!form.phone.trim()) next.phone = t('Telefon raqamini kiriting.');
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true);
@@ -50,7 +51,7 @@ function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; grou
         password: form.password || undefined,
         groupId: form.groupId === NO_GROUP ? undefined : form.groupId,
       });
-      notify('Oʻquvchi qoʻshildi');
+      notify(t('Oʻquvchi qoʻshildi'));
       onSaved();
     } catch (error) {
       setServerError(errorMessage(error));
@@ -62,24 +63,24 @@ function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; grou
   return (
     <FormDialog
       open={open}
-      title="Yangi oʻquvchi"
+      title={t('Yangi oʻquvchi')}
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Bekor qilish</Button>
+          <Button variant="outline" onClick={onClose}>{t('Bekor qilish')}</Button>
           <Button type="submit" form={STUDENT_FORM} disabled={busy}>
             {busy && <Spinner aria-hidden />}
-            Oʻquvchini qoʻshish
+            {t('Oʻquvchini qoʻshish')}
           </Button>
         </>
       }
     >
       <form id={STUDENT_FORM} noValidate onSubmit={submit} className="flex flex-col gap-5">
-        <FormField id="s-name" label="Ism-familiya" required error={errors.fullName}>
+        <FormField id="s-name" label={t('Ism-familiya')} required error={errors.fullName}>
           <Input autoComplete="off" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} {...fieldAria('s-name', errors.fullName)} />
         </FormField>
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormField id="s-phone" label="Telefon raqami" required error={errors.phone}>
+          <FormField id="s-phone" label={t('Telefon raqami')} required error={errors.phone}>
             <Input
               type="tel"
               placeholder="+998 90 123 45 67"
@@ -88,15 +89,15 @@ function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; grou
               {...fieldAria('s-phone', errors.phone)}
             />
           </FormField>
-          <FormField id="s-email" label="Email" optional>
+          <FormField id="s-email" label={t('Email')} optional>
             <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} {...fieldAria('s-email')} />
           </FormField>
         </div>
         <FormField
           id="s-password"
-          label="Kabinet paroli"
+          label={t('Kabinet paroli')}
           optional
-          description="Boʻsh qoldirilsa, parol 1234 boʻladi. Oʻquvchi uni kabinetga kirish uchun ishlatadi."
+          description={t('Boʻsh qoldirilsa, parol 1234 boʻladi. Oʻquvchi uni kabinetga kirish uchun ishlatadi.')}
         >
           <Input
             type="password"
@@ -106,12 +107,12 @@ function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; grou
             {...fieldAria('s-password', null, true)}
           />
         </FormField>
-        <FormField id="s-group" label="Guruh" optional>
+        <FormField id="s-group" label={t('Guruh')} optional>
           <SimpleSelect
             id="s-group"
             value={form.groupId}
             onChange={(v) => setForm({ ...form, groupId: v })}
-            options={[{ value: NO_GROUP, label: 'Hozircha guruhsiz' }, ...groups.map((g) => ({ value: g.id, label: g.name }))]}
+            options={[{ value: NO_GROUP, label: t('Hozircha guruhsiz') }, ...groups.map((g) => ({ value: g.id, label: g.name }))]}
           />
         </FormField>
         {serverError && <FormError title={serverError} />}
@@ -167,13 +168,13 @@ export function StudentsTab() {
 
   const removeStudent = async (s: User) => {
     const ok = await confirm.ask({
-      title: `${s.fullName}ni oʻchirasizmi?`,
-      description: 'Oʻquvchining toʻlov va davomat yozuvlari ham butunlay oʻchadi.',
+      title: t('{name}ni oʻchirasizmi?', { name: s.fullName }),
+      description: t('Oʻquvchining toʻlov va davomat yozuvlari ham butunlay oʻchadi.'),
     });
     if (!ok) return;
     try {
       await api.students.remove(s.id);
-      notify('Oʻquvchi oʻchirildi');
+      notify(t('Oʻquvchi oʻchirildi'));
       reload();
       payments.reload();
     } catch (e) {
@@ -190,7 +191,7 @@ export function StudentsTab() {
     if (!assign?.groupId) return;
     try {
       await api.groups.addStudent(assign.groupId, assign.student.id);
-      notify('Oʻquvchi guruhga qoʻshildi');
+      notify(t('Oʻquvchi guruhga qoʻshildi'));
       setAssign(null);
       reload();
     } catch (e) {
@@ -202,16 +203,16 @@ export function StudentsTab() {
     gs.length ? (
       <div className="flex flex-wrap gap-1">{gs.map((g) => <Badge key={g.id} variant="outline" className="tabular-nums">{g.name}</Badge>)}</div>
     ) : (
-      <span className="text-sm text-muted-foreground">Guruhsiz</span>
+      <span className="text-sm text-muted-foreground">{t('Guruhsiz')}</span>
     );
 
   const statusCell = (status?: PaymentStatus) =>
-    status ? <PaymentBadge status={status} /> : <span className="text-sm text-muted-foreground">Toʻlov yoʻq</span>;
+    status ? <PaymentBadge status={status} /> : <span className="text-sm text-muted-foreground">{t('Toʻlov yoʻq')}</span>;
 
   const rowActions = (s: User) => (
     <div className="flex items-center justify-end gap-1">
-      <Button size="sm" variant="outline" aria-label={`Guruhga qoʻshish: ${s.fullName}`} onClick={() => openAssign(s)}>Guruhga qoʻshish</Button>
-      <Button variant="ghost" size="icon-sm" aria-label={`Oʻchirish: ${s.fullName}`} onClick={() => removeStudent(s)}>
+      <Button size="sm" variant="outline" aria-label={t('Guruhga qoʻshish: {name}', { name: s.fullName })} onClick={() => openAssign(s)}>{t('Guruhga qoʻshish')}</Button>
+      <Button variant="ghost" size="icon-sm" aria-label={t('Oʻchirish: {name}', { name: s.fullName })} onClick={() => removeStudent(s)}>
         <Trash2 />
       </Button>
     </div>
@@ -223,8 +224,8 @@ export function StudentsTab() {
     <div>
       {confirm.element}
       <PageHeader
-        title="Oʻquvchilar"
-        subtitle={`Jami ${data.students.length} nafar oʻquvchi.`}
+        title={t('Oʻquvchilar')}
+        subtitle={t('Jami {n} nafar oʻquvchi.', { n: data.students.length })}
         actions={
           <Button
             onClick={() => {
@@ -232,46 +233,46 @@ export function StudentsTab() {
               setAdding(true);
             }}
           >
-            <Plus data-icon="inline-start" /> Oʻquvchi qoʻshish
+            <Plus data-icon="inline-start" />{' '}{t('Oʻquvchi qoʻshish')}
           </Button>
         }
       />
 
       <div className="mb-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px_200px] sm:items-end">
         <div className="grid gap-1.5">
-          <Label htmlFor="st-q">Qidirish</Label>
+          <Label htmlFor="st-q">{t('Qidirish')}</Label>
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="st-q" type="search" placeholder="Ism yoki telefon raqami" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input id="st-q" type="search" placeholder={t('Ism yoki telefon raqami')} className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="st-group">Guruh</Label>
+          <Label htmlFor="st-group">{t('Guruh')}</Label>
           <SimpleSelect
             id="st-group"
             value={groupFilter}
             onChange={setGroupFilter}
-            options={[{ value: ALL, label: 'Barchasi' }, { value: NO_GROUP, label: 'Guruhsizlar' }, ...data.groups.map((g) => ({ value: g.id, label: g.name }))]}
+            options={[{ value: ALL, label: t('Barchasi') }, { value: NO_GROUP, label: t('Guruhsizlar') }, ...data.groups.map((g) => ({ value: g.id, label: g.name }))]}
           />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="st-status">Toʻlov holati</Label>
+          <Label htmlFor="st-status">{t('Toʻlov holati')}</Label>
           <SimpleSelect
             id="st-status"
             value={statusFilter}
             onChange={(v) => setStatusFilter(v as PaymentStatus | typeof ALL)}
-            options={[{ value: ALL, label: 'Barchasi' }, ...STATUS_ORDER.map((s) => ({ value: s, label: PAYMENT_STATUS_LABEL[s] }))]}
+            options={[{ value: ALL, label: t('Barchasi') }, ...STATUS_ORDER.map((s) => ({ value: s, label: t(PAYMENT_STATUS_LABEL[s]) }))]}
           />
         </div>
       </div>
       <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
-        {filtered ? `${rows.length} ta natija` : `${rows.length} nafar`}
+        {filtered ? t('{n} ta natija', { n: rows.length }) : t('{n} nafar', { n: rows.length })}
       </p>
 
       {rows.length === 0 ? (
         <Empty
-          title="Mos oʻquvchi yoʻq"
-          description="Qidiruv yoki filtrlarni oʻzgartiring."
+          title={t('Mos oʻquvchi yoʻq')}
+          description={t('Qidiruv yoki filtrlarni oʻzgartiring.')}
           action={
             filtered && (
               <Button
@@ -282,7 +283,7 @@ export function StudentsTab() {
                   setStatusFilter(ALL);
                 }}
               >
-                Filtrlarni tozalash
+                {t('Filtrlarni tozalash')}
               </Button>
             )
           }
@@ -291,14 +292,14 @@ export function StudentsTab() {
         <Card className="py-0">
           {/* Katta ekranda jadval, kichik ekranda roʻyxat */}
           <div className="hidden md:block">
-            <Table aria-label="Oʻquvchilar roʻyxati">
+            <Table aria-label={t('Oʻquvchilar roʻyxati')}>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-4">Oʻquvchi</TableHead>
-                  <TableHead>Telefon</TableHead>
-                  <TableHead>Guruhlar</TableHead>
-                  <TableHead>Toʻlov holati</TableHead>
-                  <TableHead className="pr-4"><span className="sr-only">Amallar</span></TableHead>
+                  <TableHead className="pl-4">{t('Oʻquvchi')}</TableHead>
+                  <TableHead>{t('Telefon')}</TableHead>
+                  <TableHead>{t('Guruhlar')}</TableHead>
+                  <TableHead>{t('Toʻlov holati')}</TableHead>
+                  <TableHead className="pr-4"><span className="sr-only">{t('Amallar')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -311,7 +312,7 @@ export function StudentsTab() {
                         </Avatar>
                         <span>
                           <span className="block font-medium">{r.student.fullName}</span>
-                          <span className="block text-xs text-muted-foreground tabular-nums">Qoʻshilgan: {formatDate(r.student.createdAt)}</span>
+                          <span className="block text-xs text-muted-foreground tabular-nums">{t('Qoʻshilgan: {date}', { date: formatDate(r.student.createdAt) })}</span>
                         </span>
                       </span>
                     </TableCell>
@@ -356,19 +357,19 @@ export function StudentsTab() {
 
       <FormDialog
         open={!!assign}
-        title="Guruhga qoʻshish"
+        title={t('Guruhga qoʻshish')}
         subtitle={shownStudent?.fullName}
         onClose={() => setAssign(null)}
         footer={
           <>
-            <Button variant="outline" onClick={() => setAssign(null)}>Bekor qilish</Button>
-            <Button disabled={!assign?.groupId} onClick={saveAssign}>Guruhga qoʻshish</Button>
+            <Button variant="outline" onClick={() => setAssign(null)}>{t('Bekor qilish')}</Button>
+            <Button disabled={!assign?.groupId} onClick={saveAssign}>{t('Guruhga qoʻshish')}</Button>
           </>
         }
       >
         {shownStudent && (
           <ChoiceList
-            legend={`${shownStudent.fullName} qaysi guruhga qoʻshilsin?`}
+            legend={t('{name} qaysi guruhga qoʻshilsin?', { name: shownStudent.fullName })}
             value={assign?.groupId ?? ''}
             onChange={(v) => assign && setAssign({ ...assign, groupId: v })}
             choices={data.groups.map((g) => {
@@ -377,7 +378,7 @@ export function StudentsTab() {
               return {
                 value: g.id,
                 label: g.name,
-                description: already ? `${course?.title ?? ''}, allaqachon aʼzo` : course?.title,
+                description: already ? t('{course}, allaqachon aʼzo', { course: course?.title ?? '' }) : course?.title,
                 disabled: already,
               };
             })}

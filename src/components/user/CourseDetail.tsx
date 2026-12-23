@@ -4,6 +4,7 @@ import type { Course, Group } from '../../types';
 import { daysLabel } from '../../utils/date';
 import { CourseIcon } from '../CourseIcon';
 import { FormDialog, PriceTag, TeacherContact } from '../common';
+import { t } from '@/i18n';
 
 interface Props {
   course: Course | null;
@@ -23,13 +24,13 @@ export function CourseDetail({ course, groups, onClose, onEnroll }: Props) {
     <FormDialog
       open={!!course}
       title={shown?.course.title ?? ''}
-      subtitle={shown ? `${shown.course.level}, ${shown.course.durationMonths} oy` : undefined}
+      subtitle={shown ? t('{level}, {n} oy', { level: shown.course.level, n: shown.course.durationMonths }) : undefined}
       onClose={onClose}
       wide
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Yopish</Button>
-          {shown && <Button onClick={() => onEnroll(shown.course.id)}>Shu kursga yozilish</Button>}
+          <Button variant="outline" onClick={onClose}>{t('Yopish')}</Button>
+          {shown && <Button onClick={() => onEnroll(shown.course.id)}>{t('Shu kursga yozilish')}</Button>}
         </>
       }
     >
@@ -42,48 +43,48 @@ export function CourseDetail({ course, groups, onClose, onEnroll }: Props) {
 
           <dl className="mt-6 grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
             <div>
-              <dt className="text-xs text-muted-foreground">Davomiyligi</dt>
-              <dd className="mt-0.5 font-medium">{shown.course.durationMonths} oy</dd>
+              <dt className="text-xs text-muted-foreground">{t('Davomiyligi')}</dt>
+              <dd className="mt-0.5 font-medium">{shown.course.durationMonths}{' '}{t('oy')}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Darslar</dt>
+              <dt className="text-xs text-muted-foreground">{t('Darslar')}</dt>
               <dd className="mt-0.5 font-medium">{shown.course.scheduleText}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Ustoz</dt>
+              <dt className="text-xs text-muted-foreground">{t('Ustoz')}</dt>
               <dd className="mt-0.5"><TeacherContact name={shown.course.teacher} phone={shown.course.teacherPhone} /></dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Oylik narx</dt>
+              <dt className="text-xs text-muted-foreground">{t('Oylik narx')}</dt>
               <dd className="mt-0.5"><PriceTag course={shown.course} /></dd>
             </div>
           </dl>
 
-          <h3 className="mt-7 font-semibold">Oʻquv dasturi</h3>
+          <h3 className="mt-7 font-semibold">{t('Oʻquv dasturi')}</h3>
           <ol className="mt-2 grid gap-x-8 sm:grid-cols-2">
-            {shown.course.topics.map((t, i) => (
-              <li key={t} className="flex gap-3 border-b py-2.5 text-sm">
+            {shown.course.topics.map((topic, i) => (
+              <li key={topic} className="flex gap-3 border-b py-2.5 text-sm">
                 <span className="w-5 shrink-0 text-right font-medium text-muted-foreground tabular-nums">{i + 1}</span>
-                {t}
+                {topic}
               </li>
             ))}
           </ol>
 
-          <h3 className="mt-7 font-semibold">Guruhlar</h3>
+          <h3 className="mt-7 font-semibold">{t('Guruhlar')}</h3>
           {shown.groups.length ? (
             <ul className="mt-3 divide-y rounded-lg border">
               {shown.groups.map((g) => (
                 <li key={g.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm">
                   <span className="font-semibold tabular-nums">{g.name}</span>
                   <span>
-                    {daysLabel(g.schedule.days)}, soat <b className="tabular-nums">{g.schedule.time}</b>
+                    {daysLabel(g.schedule.days)}, {t('soat')}{' '}<b className="tabular-nums">{g.schedule.time}</b>
                   </span>
-                  <span className="text-muted-foreground">{g.studentIds.length} oʻquvchi</span>
+                  <span className="text-muted-foreground">{t('{n} oʻquvchi', { n: g.studentIds.length })}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-muted-foreground">Yangi guruh arizalar yigʻilgach ochiladi.</p>
+            <p className="mt-2 text-muted-foreground">{t('Yangi guruh arizalar yigʻilgach ochiladi.')}</p>
           )}
         </div>
       )}

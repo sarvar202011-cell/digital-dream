@@ -9,10 +9,11 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../services/api';
 import type { Course, Group, GroupPayload, WeekDay } from '../../types';
-import { daysLabel, WEEKDAYS } from '../../utils/date';
+import { daysLabel, weekdays } from '../../utils/date';
 import { cn, errorMessage } from '../../utils/format';
 import { Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, hue, Loading, PageHeader, SimpleSelect, useConfirm } from '../common';
 import { useAdminData } from './useAdminData';
+import { t } from '@/i18n';
 
 const FORM_ID = 'group-form';
 const weekdayOrder = (d: WeekDay) => d || 7;
@@ -38,10 +39,10 @@ function GroupDialog({ open, courses, initial, onSaved, onClose }: {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const next: typeof errors = {};
-    if (!form.name.trim()) next.name = 'Guruh nomini yozing.';
-    if (!form.teacher.trim()) next.teacher = 'Ustoz ismini yozing.';
-    if (form.schedule.days.length === 0) next.days = 'Kamida bitta dars kunini tanlang.';
-    if (!form.schedule.time) next.time = 'Dars vaqtini kiriting.';
+    if (!form.name.trim()) next.name = t('Guruh nomini yozing.');
+    if (!form.teacher.trim()) next.teacher = t('Ustoz ismini yozing.');
+    if (form.schedule.days.length === 0) next.days = t('Kamida bitta dars kunini tanlang.');
+    if (!form.schedule.time) next.time = t('Dars vaqtini kiriting.');
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true);
@@ -49,7 +50,7 @@ function GroupDialog({ open, courses, initial, onSaved, onClose }: {
     try {
       if (initial) await api.groups.update(initial.id, form);
       else await api.groups.create(form);
-      notify(initial ? 'Oʻzgarishlar saqlandi' : 'Guruh yaratildi');
+      notify(initial ? t('Oʻzgarishlar saqlandi') : t('Guruh yaratildi'));
       onSaved();
     } catch (error) {
       setServerError(errorMessage(error));
@@ -61,24 +62,24 @@ function GroupDialog({ open, courses, initial, onSaved, onClose }: {
   return (
     <FormDialog
       open={open}
-      title={initial ? 'Guruhni tahrirlash' : 'Yangi guruh'}
+      title={initial ? t('Guruhni tahrirlash') : t('Yangi guruh')}
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Bekor qilish</Button>
+          <Button variant="outline" onClick={onClose}>{t('Bekor qilish')}</Button>
           <Button type="submit" form={FORM_ID} disabled={busy}>
             {busy && <Spinner aria-hidden />}
-            {initial ? 'Saqlash' : 'Guruh yaratish'}
+            {initial ? t('Saqlash') : t('Guruh yaratish')}
           </Button>
         </>
       }
     >
       <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-5">
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormField id="g-name" label="Guruh nomi" required error={errors.name}>
+          <FormField id="g-name" label={t('Guruh nomi')} required error={errors.name}>
             <Input
               autoComplete="off"
-              placeholder="Masalan: CS-103"
+              placeholder={t('Masalan: CS-103')}
               value={form.name}
               onChange={(e) => {
                 setForm({ ...form, name: e.target.value });
@@ -87,7 +88,7 @@ function GroupDialog({ open, courses, initial, onSaved, onClose }: {
               {...fieldAria('g-name', errors.name)}
             />
           </FormField>
-          <FormField id="g-course" label="Kurs">
+          <FormField id="g-course" label={t('Kurs')}>
             <SimpleSelect
               id="g-course"
               value={form.courseId}
@@ -99,7 +100,7 @@ function GroupDialog({ open, courses, initial, onSaved, onClose }: {
             />
           </FormField>
         </div>
-        <FormField id="g-teacher" label="Ustoz" required error={errors.teacher}>
+        <FormField id="g-teacher" label={t('Ustoz')} required error={errors.teacher}>
           <Input
             value={form.teacher}
             onChange={(e) => {
@@ -110,7 +111,7 @@ function GroupDialog({ open, courses, initial, onSaved, onClose }: {
           />
         </FormField>
         <Field data-invalid={errors.days ? true : undefined} className="gap-2">
-          <FieldLabel id="g-days-label">Dars kunlari</FieldLabel>
+          <FieldLabel id="g-days-label">{t('Dars kunlari')}</FieldLabel>
           <ToggleGroup
             type="multiple"
             variant="outline"
@@ -124,7 +125,7 @@ function GroupDialog({ open, courses, initial, onSaved, onClose }: {
               setForm((f) => ({ ...f, schedule: { ...f.schedule, days } }));
             }}
           >
-            {WEEKDAYS.map((d) => (
+            {weekdays().map((d) => (
               <ToggleGroupItem key={d.value} value={String(d.value)} aria-label={d.long} className="min-w-11">
                 {d.short}
               </ToggleGroupItem>
@@ -132,7 +133,7 @@ function GroupDialog({ open, courses, initial, onSaved, onClose }: {
           </ToggleGroup>
           {errors.days && <FieldError id="g-days-error">{errors.days}</FieldError>}
         </Field>
-        <FormField id="g-time" label="Dars vaqti" required error={errors.time} className="sm:max-w-48">
+        <FormField id="g-time" label={t('Dars vaqti')} required error={errors.time} className="sm:max-w-48">
           <Input
             type="time"
             step={300}
@@ -188,27 +189,27 @@ export function GroupsTab() {
     <div>
       {confirm.element}
       <PageHeader
-        title="Guruhlar"
-        subtitle={`${data.groups.length} ta guruhda ${seats} oʻrin band.`}
+        title={t('Guruhlar')}
+        subtitle={t('{groups} ta guruhda {seats} oʻrin band.', { groups: data.groups.length, seats })}
         actions={
           <Button onClick={() => openDialog('new')}>
-            <Plus data-icon="inline-start" /> Guruh yaratish
+            <Plus data-icon="inline-start" />{' '}{t('Guruh yaratish')}
           </Button>
         }
       />
       <div className="relative mb-5 max-w-sm">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input type="search" aria-label="Qidirish" placeholder="Guruh, kurs yoki ustoz" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input type="search" aria-label={t('Qidirish')} placeholder={t('Guruh, kurs yoki ustoz')} className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       {groups.length === 0 ? (
         <Empty
-          title={q ? `«${q.trim()}» boʻyicha guruh yoʻq` : 'Hali guruh yaratilmagan'}
+          title={q ? t('«{q}» boʻyicha guruh yoʻq', { q: q.trim() }) : t('Hali guruh yaratilmagan')}
           action={
             q ? (
-              <Button variant="outline" onClick={() => setQ('')}>Qidiruvni tozalash</Button>
+              <Button variant="outline" onClick={() => setQ('')}>{t('Qidiruvni tozalash')}</Button>
             ) : (
-              <Button onClick={() => openDialog('new')}>Guruh yaratish</Button>
+              <Button onClick={() => openDialog('new')}>{t('Guruh yaratish')}</Button>
             )
           }
         />
@@ -230,19 +231,19 @@ export function GroupsTab() {
                       </div>
                     </div>
                     <CardAction className="flex gap-0.5">
-                      <Button variant="ghost" size="icon-sm" aria-label={`Tahrirlash: ${g.name}`} onClick={() => openDialog(g)}>
+                      <Button variant="ghost" size="icon-sm" aria-label={t('Tahrirlash: {name}', { name: g.name })} onClick={() => openDialog(g)}>
                         <Pencil />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`Oʻchirish: ${g.name}`}
+                        aria-label={t('Oʻchirish: {name}', { name: g.name })}
                         onClick={async () => {
                           const ok = await confirm.ask({
-                            title: `${g.name} guruhini oʻchirasizmi?`,
-                            description: 'Guruh va uning davomat yozuvlari butunlay oʻchiriladi.',
+                            title: t('{name} guruhini oʻchirasizmi?', { name: g.name }),
+                            description: t('Guruh va uning davomat yozuvlari butunlay oʻchiriladi.'),
                           });
-                          if (ok) run(() => api.groups.remove(g.id), 'Guruh oʻchirildi');
+                          if (ok) run(() => api.groups.remove(g.id), t('Guruh oʻchirildi'));
                         }}
                       >
                         <Trash2 />
@@ -251,18 +252,18 @@ export function GroupsTab() {
                   </CardHeader>
 
                   <dl className="grid grid-cols-[1fr_auto_auto] gap-x-5 border-b bg-muted/40 px-6 py-3 text-sm">
-                    <div><dt className="text-xs text-muted-foreground">Ustoz</dt><dd className="font-medium">{g.teacher}</dd></div>
-                    <div><dt className="text-xs text-muted-foreground">Kunlari</dt><dd className="font-medium">{daysLabel(g.schedule.days)}</dd></div>
-                    <div><dt className="text-xs text-muted-foreground">Vaqti</dt><dd className="font-medium tabular-nums">{g.schedule.time}</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">{t('Ustoz')}</dt><dd className="font-medium">{g.teacher}</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">{t('Kunlari')}</dt><dd className="font-medium">{daysLabel(g.schedule.days)}</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">{t('Vaqti')}</dt><dd className="font-medium tabular-nums">{g.schedule.time}</dd></div>
                   </dl>
 
                   <CardContent className="flex-1 py-4">
                     <div className="flex items-baseline justify-between">
-                      <h3 className="text-sm font-medium">Oʻquvchilar</h3>
-                      <span className="text-sm text-muted-foreground tabular-nums">{g.studentIds.length} nafar</span>
+                      <h3 className="text-sm font-medium">{t('Oʻquvchilar')}</h3>
+                      <span className="text-sm text-muted-foreground tabular-nums">{t('{n} nafar', { n: g.studentIds.length })}</span>
                     </div>
                     {g.studentIds.length === 0 ? (
-                      <p className="mt-2 text-sm text-muted-foreground">Guruhda hali oʻquvchi yoʻq. Quyidan qoʻshing.</p>
+                      <p className="mt-2 text-sm text-muted-foreground">{t('Guruhda hali oʻquvchi yoʻq. Quyidan qoʻshing.')}</p>
                     ) : (
                       <ol className="mt-1 max-h-64 divide-y overflow-y-auto">
                         {g.studentIds.map((sid, i) => (
@@ -272,14 +273,14 @@ export function GroupsTab() {
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              aria-label={`Guruhdan chiqarish: ${lookup.studentName(sid)}`}
+                              aria-label={t('Guruhdan chiqarish: {name}', { name: lookup.studentName(sid) })}
                               onClick={async () => {
                                 const ok = await confirm.ask({
-                                  title: 'Guruhdan chiqarasizmi?',
-                                  description: `${lookup.studentName(sid)} ${g.name} guruhidan chiqariladi.`,
-                                  actionLabel: 'Ha, chiqarish',
+                                  title: t('Guruhdan chiqarasizmi?'),
+                                  description: t('{name} {group} guruhidan chiqariladi.', { name: lookup.studentName(sid), group: g.name }),
+                                  actionLabel: t('Ha, chiqarish'),
                                 });
-                                if (ok) run(() => api.groups.removeStudent(g.id, sid), 'Oʻquvchi guruhdan chiqarildi');
+                                if (ok) run(() => api.groups.removeStudent(g.id, sid), t('Oʻquvchi guruhdan chiqarildi'));
                               }}
                             >
                               <X />
@@ -292,11 +293,11 @@ export function GroupsTab() {
 
                   <CardFooter className="items-end gap-2 border-t py-4">
                     <Field className="min-w-0 flex-1 gap-1.5">
-                      <FieldLabel htmlFor={addId} className="text-xs text-muted-foreground">Guruhga oʻquvchi qoʻshish</FieldLabel>
+                      <FieldLabel htmlFor={addId} className="text-xs text-muted-foreground">{t('Guruhga oʻquvchi qoʻshish')}</FieldLabel>
                       <SimpleSelect
                         id={addId}
                         disabled={!candidates.length}
-                        placeholder={candidates.length ? 'Oʻquvchini tanlang' : 'Barcha oʻquvchilar shu guruhda'}
+                        placeholder={candidates.length ? t('Oʻquvchini tanlang') : t('Barcha oʻquvchilar shu guruhda')}
                         value={toAdd[g.id] ?? ''}
                         onChange={(v) => setToAdd({ ...toAdd, [g.id]: v })}
                         options={candidates.map((s) => ({ value: s.id, label: s.fullName }))}
@@ -309,10 +310,10 @@ export function GroupsTab() {
                         const sid = toAdd[g.id];
                         if (!sid) return;
                         setToAdd({ ...toAdd, [g.id]: '' });
-                        run(() => api.groups.addStudent(g.id, sid), 'Oʻquvchi guruhga qoʻshildi');
+                        run(() => api.groups.addStudent(g.id, sid), t('Oʻquvchi guruhga qoʻshildi'));
                       }}
                     >
-                      Qoʻshish
+                      {t('Qoʻshish')}
                     </Button>
                   </CardFooter>
                 </section>

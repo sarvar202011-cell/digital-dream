@@ -7,11 +7,13 @@ import { AuthPage } from './components/auth/AuthPage';
 import { Loading } from './components/common';
 import { Footer } from './components/layout/Footer';
 import { SiteHeader } from './components/layout/Header';
+import { LanguageSwitch } from './components/layout/LanguageSwitch';
 import { ThemeToggle } from './components/layout/ThemeToggle';
 import { UserPanel } from './components/user/UserPanel';
 import { SITE } from './config/site';
 import { useAuth } from './context/AuthContext';
 import { isAdminRoute, ROUTE_TITLE, useHashRoute } from './hooks/useHashRoute';
+import { t } from '@/i18n';
 
 /** Admin paneli (diagrammalar, jadvallar, sana maydonlari) alohida faylga ajratiladi va faqat adminga yuklanadi. */
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel'));
@@ -26,7 +28,7 @@ const SkipLink = () => (
     }}
     className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
   >
-    Asosiy qismga oʻtish
+    {t('Asosiy qismga oʻtish')}
   </a>
 );
 
@@ -45,7 +47,7 @@ export default function App() {
   // Sahifa almashganda: yorliq sarlavhasi yangilanadi va fokus asosiy qismga oʻtadi
   // (ekran oʻquvchisi foydalanuvchisi yangi sahifaga oʻtganini biladi).
   useEffect(() => {
-    document.title = `${ROUTE_TITLE[route]} — ${SITE.name}`;
+    document.title = `${t(ROUTE_TITLE[route])} — ${SITE.name}`;
     if (firstRender.current) {
       firstRender.current = false;
       return;
@@ -62,16 +64,17 @@ export default function App() {
           <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
-            <span className="truncate text-sm font-medium">{ROUTE_TITLE[route]}</span>
+            <span className="truncate text-sm font-medium">{t(ROUTE_TITLE[route])}</span>
             <div className="ml-auto flex items-center gap-2">
+              <LanguageSwitch />
               <ThemeToggle />
-              <Button variant="outline" size="sm" asChild>
-                <a href="#kurslar">Saytga oʻtish</a>
+              <Button variant="outline" size="sm" asChild className="max-sm:hidden">
+                <a href="#kurslar">{t('Saytga oʻtish')}</a>
               </Button>
             </div>
           </header>
           <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
-            <Suspense fallback={<Loading text="Admin paneli yuklanmoqda…" />}>
+            <Suspense fallback={<Loading text={t('Admin paneli yuklanmoqda…')} />}>
               <AdminPanel route={route} navigate={navigate} />
             </Suspense>
           </div>

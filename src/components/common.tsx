@@ -5,6 +5,7 @@
    ===================================================================== */
 import { CalendarIcon, CircleAlert, Inbox } from 'lucide-react';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { ru } from 'date-fns/locale/ru';
 import { uz } from 'date-fns/locale/uz';
 import {
   AlertDialog,
@@ -29,6 +30,7 @@ import { Spinner } from '@/components/ui/spinner';
 import type { ApplicationStatus, AttendanceStatus, Course, ISODate, PaymentStatus } from '../types';
 import { formatDate, parseISO, toISO } from '../utils/date';
 import { APPLICATION_LABEL, ATTENDANCE_LABEL, cn, money, PAYMENT_STATUS_LABEL } from '../utils/format';
+import { getLang, t } from '@/i18n';
 
 /* ---------- Sahifa sarlavhasi ---------- */
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
@@ -59,9 +61,9 @@ const APP_TONE: Record<ApplicationStatus, Tone> = { yangi: 'info', qabul_qilindi
 export const StatusBadge = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
   <Badge variant="secondary" className={TONE[tone]}>{children}</Badge>
 );
-export const PaymentBadge = ({ status }: { status: PaymentStatus }) => <StatusBadge tone={PAY_TONE[status]}>{PAYMENT_STATUS_LABEL[status]}</StatusBadge>;
-export const AttendanceBadge = ({ status }: { status: AttendanceStatus }) => <StatusBadge tone={ATT_TONE[status]}>{ATTENDANCE_LABEL[status]}</StatusBadge>;
-export const ApplicationBadge = ({ status }: { status: ApplicationStatus }) => <StatusBadge tone={APP_TONE[status]}>{APPLICATION_LABEL[status]}</StatusBadge>;
+export const PaymentBadge = ({ status }: { status: PaymentStatus }) => <StatusBadge tone={PAY_TONE[status]}>{t(PAYMENT_STATUS_LABEL[status])}</StatusBadge>;
+export const AttendanceBadge = ({ status }: { status: AttendanceStatus }) => <StatusBadge tone={ATT_TONE[status]}>{t(ATTENDANCE_LABEL[status])}</StatusBadge>;
+export const ApplicationBadge = ({ status }: { status: ApplicationStatus }) => <StatusBadge tone={APP_TONE[status]}>{t(APPLICATION_LABEL[status])}</StatusBadge>;
 
 /** Toʻlov holatining nuqta rangi (xulosa kartalari uchun). */
 export const PAY_DOT: Record<PaymentStatus, string> = { kechikkan: 'bg-red-500', kutilmoqda: 'bg-amber-500', tolangan: 'bg-emerald-500' };
@@ -72,13 +74,13 @@ export function PriceTag({ course, className }: { course: Pick<Course, 'monthlyP
   return (
     <span className={cn('inline-flex flex-wrap items-center gap-x-2 gap-y-1', className)}>
       <span className="font-semibold tabular-nums">
-        {discount && <span className="sr-only">Chegirmali narx: </span>}
+        {discount && <span className="sr-only">{t('Chegirmali narx:')}{' '}</span>}
         {money(course.monthlyPrice)}
       </span>
       {discount && (
         <>
           <s className="text-sm font-normal text-muted-foreground tabular-nums">
-            <span className="sr-only">Avvalgi narx: </span>
+            <span className="sr-only">{t('Avvalgi narx:')}{' '}</span>
             {money(discount)}
           </s>
           <Badge variant="destructive">−{Math.round((1 - course.monthlyPrice / discount) * 100)}%</Badge>
@@ -106,11 +108,11 @@ export function TeacherContact({ name, phone }: { name: string; phone?: string }
 }
 
 /* ---------- Yuklanish, xato, boʻsh holat ---------- */
-export function Loading({ text = 'Yuklanmoqda…' }: { text?: string }) {
+export function Loading({ text }: { text?: string }) {
   return (
     <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
       <Spinner className="size-5" aria-hidden />
-      <span role="status">{text}</span>
+      <span role="status">{text ?? t('Yuklanmoqda…')}</span>
     </div>
   );
 }
@@ -120,11 +122,11 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
     <div className="py-4">
       <Alert variant="destructive">
         <CircleAlert />
-        <AlertTitle>Maʼlumotni yuklab boʻlmadi</AlertTitle>
+        <AlertTitle>{t('Maʼlumotni yuklab boʻlmadi')}</AlertTitle>
         <AlertDescription>{message}</AlertDescription>
         {onRetry && (
           <AlertAction>
-            <Button size="sm" variant="outline" onClick={onRetry}>Qayta urinish</Button>
+            <Button size="sm" variant="outline" onClick={onRetry}>{t('Qayta urinish')}</Button>
           </AlertAction>
         )}
       </Alert>
@@ -176,7 +178,7 @@ export function FormField({ id, label, required, optional, description, error, c
       <FieldLabel htmlFor={id}>
         {label}
         {required && <span aria-hidden className="text-destructive">*</span>}
-        {optional && <span className="font-normal text-muted-foreground">(ixtiyoriy)</span>}
+        {optional && <span className="font-normal text-muted-foreground">{t('(ixtiyoriy)')}</span>}
       </FieldLabel>
       {children}
       {description && <FieldDescription id={`${id}-desc`}>{description}</FieldDescription>}
@@ -218,7 +220,7 @@ export function SimpleSelect({ id, value, onChange, options, placeholder, disabl
         aria-describedby={describedBy}
         className={cn('w-full', className)}
       >
-        <SelectValue placeholder={placeholder ?? 'Tanlang'} />
+        <SelectValue placeholder={placeholder ?? t('Tanlang')} />
       </SelectTrigger>
       <SelectContent position="popper">
         {options.map((o) => (
@@ -232,7 +234,7 @@ export function SimpleSelect({ id, value, onChange, options, placeholder, disabl
 }
 
 /* ---------- Sana tanlash (shadcn Popover + Calendar), ilova "YYYY-MM-DD" satrlarini ishlatadi ---------- */
-export function DatePicker({ id, value, onChange, max, disabled, invalid, describedBy, placeholder = 'Sanani tanlang' }: {
+export function DatePicker({ id, value, onChange, max, disabled, invalid, describedBy, placeholder }: {
   id: string;
   value: ISODate | null | undefined;
   onChange: (v: ISODate) => void;
@@ -257,13 +259,13 @@ export function DatePicker({ id, value, onChange, max, disabled, invalid, descri
           className={cn('w-full justify-start font-normal tabular-nums', !value && 'text-muted-foreground')}
         >
           <CalendarIcon className="text-muted-foreground" />
-          {value ? formatDate(value) : placeholder}
+          {value ? formatDate(value) : (placeholder ?? t('Sanani tanlang'))}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          locale={uz}
+          locale={getLang() === 'ru' ? ru : uz}
           weekStartsOn={1}
           selected={selected}
           defaultMonth={selected}
@@ -306,9 +308,9 @@ export function useConfirm() {
           <AlertDialogDescription>{shown.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
+          <AlertDialogCancel>{t('Bekor qilish')}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={() => close(true)}>
-            {shown.actionLabel ?? 'Oʻchirish'}
+            {shown.actionLabel ?? t('Oʻchirish')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

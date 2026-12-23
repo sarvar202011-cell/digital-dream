@@ -9,14 +9,15 @@ import type { RevenuePoint } from '../../types';
 import { monthLabel } from '../../utils/date';
 import { compactMoney, money } from '../../utils/format';
 import { ErrorBox, Loading } from '../common';
+import { t, tn } from '@/i18n';
 
 type ChartType = 'bar' | 'line';
 type Range = '6' | '12';
 
 /** shadcn chart: rang CSS oʻzgaruvchisi orqali beriladi (kunduzgi/tungi rejimda oʻzi almashadi). */
-const config = {
-  total: { label: 'Tushum', color: 'var(--primary)' },
-} satisfies ChartConfig;
+const chartConfig = (): ChartConfig => ({
+  total: { label: t('Tushum'), color: 'var(--primary)' },
+});
 
 /** Joriy (tugamagan) oy ustuni shaffofroq chiziladi. */
 const PARTIAL_OPACITY = 0.35;
@@ -29,7 +30,7 @@ function TooltipBox({ active, payload }: { active?: boolean; payload?: Array<{ p
     <div className="grid min-w-36 gap-0.5 rounded-lg border bg-background px-3 py-2 text-xs shadow-xl">
       <p className="font-medium">{monthLabel(p.month)}</p>
       <p className="text-sm font-semibold tabular-nums">{money(p.total)}</p>
-      <p className="text-muted-foreground">{p.count} ta toʻlov</p>
+      <p className="text-muted-foreground">{t('{n} ta toʻlov', { n: p.count })}</p>
     </div>
   );
 }
@@ -57,19 +58,19 @@ export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle><h2>Tushum oylar boʻyicha</h2></CardTitle>
+        <CardTitle><h2>{t('Tushum oylar boʻyicha')}</h2></CardTitle>
         <CardDescription>
-          Soʻnggi {range} oyda jami <b className="font-medium text-foreground tabular-nums">{money(total)}</b>.
-          {best && best.total > 0 && <> Eng yaxshi oy: {monthLabel(best.month)}.</>}
+          {tn('Soʻnggi {n} oyda jami {sum}.', { n: range, sum: <b className="font-medium text-foreground tabular-nums">{money(total)}</b> })}
+          {best && best.total > 0 && <>{' '}{t('Eng yaxshi oy: {month}.', { month: monthLabel(best.month) })}</>}
         </CardDescription>
         <CardAction className="flex flex-wrap justify-end gap-2">
-          <ToggleGroup type="single" variant="outline" size="sm" spacing={0} value={range} onValueChange={(v) => v && setRange(v as Range)} aria-label="Davr">
-            <ToggleGroupItem value="6">6 oy</ToggleGroupItem>
-            <ToggleGroupItem value="12">12 oy</ToggleGroupItem>
+          <ToggleGroup type="single" variant="outline" size="sm" spacing={0} value={range} onValueChange={(v) => v && setRange(v as Range)} aria-label={t('Davr')}>
+            <ToggleGroupItem value="6">{t('6 oy')}</ToggleGroupItem>
+            <ToggleGroupItem value="12">{t('12 oy')}</ToggleGroupItem>
           </ToggleGroup>
-          <ToggleGroup type="single" variant="outline" size="sm" spacing={0} value={type} onValueChange={(v) => v && setType(v as ChartType)} aria-label="Diagramma turi">
-            <ToggleGroupItem value="bar">Ustunli</ToggleGroupItem>
-            <ToggleGroupItem value="line">Chiziqli</ToggleGroupItem>
+          <ToggleGroup type="single" variant="outline" size="sm" spacing={0} value={type} onValueChange={(v) => v && setType(v as ChartType)} aria-label={t('Diagramma turi')}>
+            <ToggleGroupItem value="bar">{t('Ustunli')}</ToggleGroupItem>
+            <ToggleGroupItem value="line">{t('Chiziqli')}</ToggleGroupItem>
           </ToggleGroup>
         </CardAction>
       </CardHeader>
@@ -80,11 +81,11 @@ export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
         ) : loading && !data ? (
           <Loading />
         ) : (
-          <ChartContainer config={config} className="aspect-auto h-72 w-full">
+          <ChartContainer config={chartConfig()} className="aspect-auto h-72 w-full">
             {type === 'bar' ? (
               <BarChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 {axes}
-                <Bar dataKey="total" name="Tushum" radius={[4, 4, 0, 0]} maxBarSize={40}>
+                <Bar dataKey="total" name={t('Tushum')} radius={[4, 4, 0, 0]} maxBarSize={40}>
                   {points.map((p, i) => (
                     <Cell key={p.month} fill="var(--color-total)" fillOpacity={i === lastIndex ? PARTIAL_OPACITY : 1} />
                   ))}
@@ -95,7 +96,7 @@ export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
                 {axes}
                 <Line
                   dataKey="total"
-                  name="Tushum"
+                  name={t('Tushum')}
                   type="monotone"
                   stroke="var(--color-total)"
                   strokeWidth={2}
@@ -111,15 +112,15 @@ export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
       {points.length > 0 && (
         <CardFooter className="text-xs text-muted-foreground">
           <span aria-hidden className="mr-2 inline-block size-2.5 rounded-sm bg-primary" style={{ opacity: PARTIAL_OPACITY }} />
-          Joriy oy hali tugamagan, summa bugungi kungacha hisoblangan.
+          {t('Joriy oy hali tugamagan, summa bugungi kungacha hisoblangan.')}
           {/* Ekran oʻquvchilar uchun diagramma maʼlumotlari jadval koʻrinishida */}
           <table className="sr-only">
-            <caption>Tushum oylar boʻyicha</caption>
+            <caption>{t('Tushum oylar boʻyicha')}</caption>
             <thead>
               <tr>
-                <th scope="col">Oy</th>
-                <th scope="col">Tushum</th>
-                <th scope="col">Toʻlovlar soni</th>
+                <th scope="col">{t('Oy')}</th>
+                <th scope="col">{t('Tushum')}</th>
+                <th scope="col">{t('Toʻlovlar soni')}</th>
               </tr>
             </thead>
             <tbody>

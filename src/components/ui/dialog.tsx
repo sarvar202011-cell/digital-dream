@@ -6,6 +6,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import { t } from '@/i18n';
 
 function Dialog({
   ...props
@@ -76,7 +77,7 @@ function DialogContent({
             >
               <XIcon
               />
-              <span className="sr-only">Yopish</span>
+              <span className="sr-only">{t('Yopish')}</span>
             </Button>
           </DialogPrimitive.Close>
         )}
@@ -115,7 +116,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">Yopish</Button>
+          <Button variant="outline">{t('Yopish')}</Button>
         </DialogPrimitive.Close>
       )}
     </div>

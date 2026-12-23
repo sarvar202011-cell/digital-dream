@@ -16,6 +16,7 @@ import {
 import { SITE } from '../../config/site';
 import { useAuth } from '../../context/AuthContext';
 import type { Route } from '../../hooks/useHashRoute';
+import { t } from '@/i18n';
 
 /** Admin boʻlimlari va ularning belgilari. */
 const NAV: Array<{ route: Route; label: string; icon: LucideIcon }> = [
@@ -46,7 +47,7 @@ export function AdminSidebar({ route, navigate }: { route: Route; navigate: (r: 
                 <img src="/logo-96.png" alt="" width={32} height={32} className="size-8 shrink-0 rounded-md" />
                 <span className="grid flex-1 text-left leading-tight">
                   <span className="truncate font-semibold">{SITE.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">Admin panel</span>
+                  <span className="truncate text-xs text-muted-foreground">{t('Admin panel')}</span>
                 </span>
               </a>
             </SidebarMenuButton>
@@ -56,16 +57,16 @@ export function AdminSidebar({ route, navigate }: { route: Route; navigate: (r: 
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Boshqaruv</SidebarGroupLabel>
+          <SidebarGroupLabel>{t('Boshqaruv')}</SidebarGroupLabel>
           <SidebarGroupContent>
-            <nav aria-label="Admin boʻlimlari">
+            <nav aria-label={t('Admin boʻlimlari')}>
               <SidebarMenu>
                 {NAV.map((n) => (
                   <SidebarMenuItem key={n.route}>
-                    <SidebarMenuButton asChild isActive={route === n.route} tooltip={n.label}>
+                    <SidebarMenuButton asChild isActive={route === n.route} tooltip={t(n.label)}>
                       <a href={`#${n.route}`} aria-current={route === n.route ? 'page' : undefined} onClick={close}>
                         <n.icon />
-                        <span>{n.label}</span>
+                        <span>{t(n.label)}</span>
                       </a>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -79,16 +80,16 @@ export function AdminSidebar({ route, navigate }: { route: Route; navigate: (r: 
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Saytga oʻtish">
+            <SidebarMenuButton asChild tooltip={t('Saytga oʻtish')}>
               <a href="#kurslar" onClick={close}>
                 <Globe />
-                <span>Saytga oʻtish</span>
+                <span>{t('Saytga oʻtish')}</span>
               </a>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="Chiqish"
+              tooltip={t('Chiqish')}
               onClick={() => {
                 close();
                 logout();
@@ -96,7 +97,7 @@ export function AdminSidebar({ route, navigate }: { route: Route; navigate: (r: 
               }}
             >
               <LogOut />
-              <span className="truncate">Chiqish{session ? ` (${session.user.fullName})` : ''}</span>
+              <span className="truncate">{t('Chiqish')}{session ? ` (${session.user.fullName})` : ''}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
