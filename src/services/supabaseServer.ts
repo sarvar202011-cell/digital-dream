@@ -24,11 +24,12 @@ import {
   normalizeGroup, normalizePayment, paidNow, requireText, withStatus,
 } from './logic';
 
-const env = import.meta.env;
-const URL = (env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
-const KEY = ((env.VITE_SUPABASE_ANON_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY) as string | undefined)?.trim() ?? '';
+// Har bir oʻzgaruvchi alohida oʻqiladi: shunda Vite bundlega faqat shularni qoʻyadi
+const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
+const KEY =
+  ((import.meta.env.VITE_SUPABASE_ANON_KEY ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) as string | undefined)?.trim() ?? '';
 /** Texnik emaillar domeni. Supabase manzilni rad etsa, boshqa domen bering. */
-const AUTH_DOMAIN = ((env.VITE_SUPABASE_AUTH_DOMAIN as string | undefined)?.trim() || 'digitaldream.uz').toLowerCase();
+const AUTH_DOMAIN = ((import.meta.env.VITE_SUPABASE_AUTH_DOMAIN as string | undefined)?.trim() || 'digitaldream.uz').toLowerCase();
 
 /** Asosiy mijoz: kirgan foydalanuvchi sessiyasi shu yerda saqlanadi. */
 const sb: SupabaseClient = createClient(URL, KEY, { auth: { storageKey: 'kursxona.auth' } });

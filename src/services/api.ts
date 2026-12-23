@@ -23,13 +23,13 @@ import { ApiError, type HttpMethod } from './errors';
 
 export { ApiError };
 
-const env = import.meta.env;
-const BASE_URL = (env.VITE_API_URL as string | undefined)?.replace(/\/$/, '');
+// Har bir oʻzgaruvchi alohida oʻqiladi: shunda Vite bundlega faqat shularni qoʻyadi
+const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '');
 
 /** true — maʼlumotlar Supabase da saqlanadi. */
 export const USE_SUPABASE = Boolean(
-  (env.VITE_SUPABASE_URL as string | undefined)?.trim() &&
-    ((env.VITE_SUPABASE_ANON_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY) as string | undefined)?.trim(),
+  (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() &&
+    ((import.meta.env.VITE_SUPABASE_ANON_KEY ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) as string | undefined)?.trim(),
 );
 
 /** true — mock (localStorage) rejimi. */
