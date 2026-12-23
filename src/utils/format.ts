@@ -27,7 +27,7 @@ export const uid = (prefix: string): string =>
   `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 /** Tailwind klasslarini shart bilan birlashtirish. */
-export const cn = (...parts: Array<string | false | null | undefined>): string => parts.filter(Boolean).join(' ');
+export { cn } from '@/lib/utils';
 
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   tolangan: 'Toʻlangan',

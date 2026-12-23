@@ -1,60 +1,44 @@
-import { Card } from '@astryxdesign/core/Card';
-import { Heading } from '@astryxdesign/core/Heading';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { useEffect, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { cssColor, useTheme } from '../../context/ThemeContext';
+import { useState } from 'react';
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, XAxis, YAxis } from 'recharts';
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useApi } from '../../hooks/useApi';
 import { api } from '../../services/api';
 import type { RevenuePoint } from '../../types';
 import { monthLabel } from '../../utils/date';
 import { compactMoney, money } from '../../utils/format';
-import { ErrorBox, Loading } from '../ui';
+import { ErrorBox, Loading } from '../common';
 
 type ChartType = 'bar' | 'line';
 type Range = '6' | '12';
 
-interface ChartColors {
-  series: string;
-  grid: string;
-  tick: string;
-  cursor: string;
-}
+/** shadcn chart: rang CSS oʻzgaruvchisi orqali beriladi (kunduzgi/tungi rejimda oʻzi almashadi). */
+const config = {
+  total: { label: 'Tushum', color: 'var(--primary)' },
+} satisfies ChartConfig;
 
-const FALLBACK: ChartColors = { series: '#1e81f0', grid: '#e5e5e5', tick: '#474747', cursor: '#f1f1f1' };
 /** Joriy (tugamagan) oy ustuni shaffofroq chiziladi. */
-const PARTIAL_OPACITY = 0.4;
+const PARTIAL_OPACITY = 0.35;
 
 /** Diagramma ustiga sichqoncha olib borilganda chiqadigan oyna. */
-function ChartTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: RevenuePoint }> }) {
+function TooltipBox({ active, payload }: { active?: boolean; payload?: Array<{ payload: RevenuePoint }> }) {
   const p = payload?.[0]?.payload;
   if (!active || !p) return null;
   return (
-    <div className="rounded-md border border-border bg-popover px-3.5 py-2.5 text-sm shadow-md">
-      <p className="font-semibold text-primary">{monthLabel(p.month)}</p>
-      <p className="mt-0.5 text-base font-semibold text-primary tabular-nums">{money(p.total)}</p>
-      <p className="text-secondary">{p.count} ta toʻlov</p>
+    <div className="grid min-w-36 gap-0.5 rounded-lg border bg-background px-3 py-2 text-xs shadow-xl">
+      <p className="font-medium">{monthLabel(p.month)}</p>
+      <p className="text-sm font-semibold tabular-nums">{money(p.total)}</p>
+      <p className="text-muted-foreground">{p.count} ta toʻlov</p>
     </div>
   );
 }
 
-/** Oylar kesimida tushum dinamikasi (Recharts): ustunli yoki chiziqli, 6 yoki 12 oy. */
+/** Oylar kesimida tushum dinamikasi (Recharts + shadcn chart): ustunli yoki chiziqli, 6 yoki 12 oy. */
 export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
   const [type, setType] = useState<ChartType>('bar');
   const [range, setRange] = useState<Range>('12');
   const { data, loading, error, reload } = useApi(() => api.stats.revenue(Number(range)), [range, refreshKey]);
-  const { resolved } = useTheme();
-  const [colors, setColors] = useState<ChartColors>(FALLBACK);
-
-  // Ranglar Astryx Neutral mavzusining maʼlumotlar palitrasidan olinadi (kunduzgi/tungi rejimda oʻzgaradi)
-  useEffect(() => {
-    setColors({
-      series: cssColor('--color-data-categorical-blue', FALLBACK.series),
-      grid: cssColor('--color-border', FALLBACK.grid),
-      tick: cssColor('--color-text-secondary', FALLBACK.tick),
-      cursor: cssColor('--color-background-muted', FALLBACK.cursor),
-    });
-  }, [resolved]);
 
   const points = data ?? [];
   const total = points.reduce((s, p) => s + p.total, 0);
@@ -63,48 +47,46 @@ export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
 
   const axes = (
     <>
-      <CartesianGrid stroke={colors.grid} vertical={false} />
-      <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: colors.tick, fontSize: 12 }} interval="preserveStartEnd" />
-      <YAxis tickFormatter={(v: number) => compactMoney(v)} tickLine={false} axisLine={false} width={64} tick={{ fill: colors.tick, fontSize: 12 }} />
-      <Tooltip content={<ChartTooltip />} cursor={{ fill: colors.cursor }} />
+      <CartesianGrid vertical={false} />
+      <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" />
+      <YAxis tickFormatter={(v: number) => compactMoney(v)} tickLine={false} axisLine={false} width={60} />
+      <ChartTooltip cursor={type === 'bar'} content={<TooltipBox />} />
     </>
   );
 
   return (
-    <Card padding={6}>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-xl">
-          <Heading level={2}>Tushum oylar boʻyicha</Heading>
-          <p className="mt-1 text-sm text-secondary">
-            Soʻnggi {range} oyda jami <b className="font-semibold text-primary tabular-nums">{money(total)}</b>.
-            {best && best.total > 0 && <> Eng yaxshi oy: {monthLabel(best.month)}.</>}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <SegmentedControl label="Davr" size="sm" value={range} onChange={(v) => setRange(v as Range)}>
-            <SegmentedControlItem value="6" label="6 oy" />
-            <SegmentedControlItem value="12" label="12 oy" />
-          </SegmentedControl>
-          <SegmentedControl label="Diagramma turi" size="sm" value={type} onChange={(v) => setType(v as ChartType)}>
-            <SegmentedControlItem value="bar" label="Ustunli" />
-            <SegmentedControlItem value="line" label="Chiziqli" />
-          </SegmentedControl>
-        </div>
-      </div>
+    <Card>
+      <CardHeader>
+        <CardTitle><h2>Tushum oylar boʻyicha</h2></CardTitle>
+        <CardDescription>
+          Soʻnggi {range} oyda jami <b className="font-medium text-foreground tabular-nums">{money(total)}</b>.
+          {best && best.total > 0 && <> Eng yaxshi oy: {monthLabel(best.month)}.</>}
+        </CardDescription>
+        <CardAction className="flex flex-wrap justify-end gap-2">
+          <ToggleGroup type="single" variant="outline" size="sm" spacing={0} value={range} onValueChange={(v) => v && setRange(v as Range)} aria-label="Davr">
+            <ToggleGroupItem value="6">6 oy</ToggleGroupItem>
+            <ToggleGroupItem value="12">12 oy</ToggleGroupItem>
+          </ToggleGroup>
+          <ToggleGroup type="single" variant="outline" size="sm" spacing={0} value={type} onValueChange={(v) => v && setType(v as ChartType)} aria-label="Diagramma turi">
+            <ToggleGroupItem value="bar">Ustunli</ToggleGroupItem>
+            <ToggleGroupItem value="line">Chiziqli</ToggleGroupItem>
+          </ToggleGroup>
+        </CardAction>
+      </CardHeader>
 
-      <div className="mt-6 h-72" aria-hidden={points.length > 0 ? true : undefined}>
+      <CardContent aria-hidden={points.length > 0 ? true : undefined}>
         {error ? (
           <ErrorBox message={error} onRetry={reload} />
         ) : loading && !data ? (
           <Loading />
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
+          <ChartContainer config={config} className="aspect-auto h-72 w-full">
             {type === 'bar' ? (
               <BarChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 {axes}
                 <Bar dataKey="total" name="Tushum" radius={[4, 4, 0, 0]} maxBarSize={40}>
                   {points.map((p, i) => (
-                    <Cell key={p.month} fill={colors.series} fillOpacity={i === lastIndex ? PARTIAL_OPACITY : 1} />
+                    <Cell key={p.month} fill="var(--color-total)" fillOpacity={i === lastIndex ? PARTIAL_OPACITY : 1} />
                   ))}
                 </Bar>
               </BarChart>
@@ -115,23 +97,21 @@ export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
                   dataKey="total"
                   name="Tushum"
                   type="monotone"
-                  stroke={colors.series}
+                  stroke="var(--color-total)"
                   strokeWidth={2}
-                  dot={{ r: 3.5, fill: colors.series }}
+                  dot={{ r: 3.5, fill: 'var(--color-total)' }}
                   activeDot={{ r: 6 }}
                 />
               </LineChart>
             )}
-          </ResponsiveContainer>
+          </ChartContainer>
         )}
-      </div>
+      </CardContent>
 
       {points.length > 0 && (
-        <>
-          <p className="mt-3 flex items-center gap-2 text-xs text-secondary">
-            <span aria-hidden className="inline-block size-2.5 rounded-sm" style={{ background: colors.series, opacity: PARTIAL_OPACITY }} />
-            Joriy oy hali tugamagan, summa bugungi kungacha hisoblangan.
-          </p>
+        <CardFooter className="text-xs text-muted-foreground">
+          <span aria-hidden className="mr-2 inline-block size-2.5 rounded-sm bg-primary" style={{ opacity: PARTIAL_OPACITY }} />
+          Joriy oy hali tugamagan, summa bugungi kungacha hisoblangan.
           {/* Ekran oʻquvchilar uchun diagramma maʼlumotlari jadval koʻrinishida */}
           <table className="sr-only">
             <caption>Tushum oylar boʻyicha</caption>
@@ -152,7 +132,7 @@ export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
               ))}
             </tbody>
           </table>
-        </>
+        </CardFooter>
       )}
     </Card>
   );

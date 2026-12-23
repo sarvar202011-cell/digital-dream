@@ -4,7 +4,7 @@ import { useApi } from '../../hooks/useApi';
 import type { Route } from '../../hooks/useHashRoute';
 import { api } from '../../services/api';
 import { AuthPage } from '../auth/AuthPage';
-import { ErrorBox, Loading } from '../ui';
+import { ErrorBox, Loading } from '../common';
 import { Cabinet } from './Cabinet';
 import { CourseCatalog } from './CourseCatalog';
 import { CourseDetail } from './CourseDetail';
@@ -39,8 +39,8 @@ export function UserPanel({ route, navigate }: Props) {
     return <Cabinet studentId={session.user.id} navigate={navigate} />;
   }
 
-  if (courses.error) return <div className="mx-auto max-w-[1240px] p-6"><ErrorBox message={courses.error} onRetry={courses.reload} /></div>;
-  if (!courses.data) return <div className="mx-auto max-w-[1240px] px-6"><Loading /></div>;
+  if (courses.error) return <div className="mx-auto max-w-6xl p-6"><ErrorBox message={courses.error} onRetry={courses.reload} /></div>;
+  if (!courses.data) return <div className="mx-auto max-w-6xl px-6"><Loading /></div>;
 
   const detail = courses.data.find((c) => c.id === detailId) ?? null;
 

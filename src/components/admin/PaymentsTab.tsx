@@ -1,30 +1,38 @@
-import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { DateInput } from '@astryxdesign/core/DateInput';
-import { Icon } from '@astryxdesign/core/Icon';
-import { IconButton } from '@astryxdesign/core/IconButton';
-import { NumberInput } from '@astryxdesign/core/NumberInput';
-import { Selector } from '@astryxdesign/core/Selector';
-import { pixel, proportional, Table } from '@astryxdesign/core/Table';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import { Check, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import { api } from '../../services/api';
 import type { Payment, PaymentPayload, PaymentStatus } from '../../types';
 import { addMonthsISO, formatDate, today } from '../../utils/date';
-import { cn, errorMessage, money, PAYMENT_STATUS_LABEL } from '../../utils/format';
-import { Empty, ErrorBox, FormDialog, isoDate, Loading, PageHeader, PaymentBadge } from '../ui';
+import { cn, digits, errorMessage, money, PAYMENT_STATUS_LABEL } from '../../utils/format';
+import {
+  DatePicker,
+  Empty,
+  ErrorBox,
+  fieldAria,
+  FormDialog,
+  FormError,
+  FormField,
+  Loading,
+  PageHeader,
+  PAY_DOT,
+  PaymentBadge,
+  SimpleSelect,
+} from '../common';
 import { useAdminData, type AdminData } from './useAdminData';
 
 const STATUSES: PaymentStatus[] = ['tolangan', 'kutilmoqda', 'kechikkan'];
 const ORDER: Record<PaymentStatus, number> = { kechikkan: 0, kutilmoqda: 1, tolangan: 2 };
-const DOT: Record<PaymentStatus, string> = { kechikkan: 'bg-error', kutilmoqda: 'bg-warning', tolangan: 'bg-success' };
 const ALL = 'all';
 const PAY_FORM = 'payment-form';
-const err = (message?: string) => (message ? { type: 'error' as const, message } : undefined);
+const plain = (n: number) => money(n).replace(' soʻm', '');
 
 /* ---------- Toʻlov qoʻshish / tahrirlash oynasi ---------- */
 function PaymentDialog({ open, data, initial, onSaved, onClose }: {
@@ -111,120 +119,121 @@ function PaymentDialog({ open, data, initial, onSaved, onClose }: {
     }
   };
 
+  const paid = form.status === 'tolangan';
+
   return (
     <FormDialog
       open={open}
       title={initial ? 'Toʻlovni tahrirlash' : 'Yangi toʻlov'}
       onClose={onClose}
-      width={560}
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           {initial ? (
             confirmDelete ? (
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Oʻchirishni tasdiqlash">
-                <span className="text-sm font-medium text-error">Toʻlov yozuvi oʻchirilsinmi?</span>
-                <Button size="sm" variant="destructive" label="Ha, oʻchirish" isDisabled={busy} onClick={remove} />
-                <Button ref={keepRef} size="sm" label="Yoʻq" onClick={() => setConfirmDelete(false)} />
+                <span className="text-sm font-medium text-destructive">Toʻlov yozuvi oʻchirilsinmi?</span>
+                <Button size="sm" variant="destructive" disabled={busy} onClick={remove}>Ha, oʻchirish</Button>
+                <Button ref={keepRef} size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>Yoʻq</Button>
               </div>
             ) : (
-              <Button ref={deleteRef} size="sm" variant="ghost" label="Oʻchirish" icon={<Icon icon={Trash2} />} onClick={() => setConfirmDelete(true)} />
+              <Button ref={deleteRef} size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirmDelete(true)}>
+                <Trash2 data-icon="inline-start" /> Oʻchirish
+              </Button>
             )
           ) : (
             <span />
           )}
           <div className="ml-auto flex gap-2">
-            <Button label="Bekor qilish" onClick={onClose} />
-            <Button
-              type="submit"
-              form={PAY_FORM}
-              variant="primary"
-              label={initial ? 'Saqlash' : 'Toʻlov qoʻshish'}
-              isLoading={busy && !confirmDelete}
-            />
+            <Button variant="outline" onClick={onClose}>Bekor qilish</Button>
+            <Button type="submit" form={PAY_FORM} disabled={busy}>
+              {busy && !confirmDelete && <Spinner aria-hidden />}
+              {initial ? 'Saqlash' : 'Toʻlov qoʻshish'}
+            </Button>
           </div>
         </div>
       }
     >
-      <form id={PAY_FORM} noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <Selector
-          label="Oʻquvchi"
-          hasSearch
-          value={form.studentId || undefined}
-          onChange={(v) => {
-            const gid = groupsOf(v)[0]?.id ?? form.groupId;
-            setForm({ ...form, studentId: v, groupId: gid, amount: initial ? form.amount : priceOf(gid) });
-          }}
-          options={data.students.map((s) => ({ value: s.id, label: s.fullName }))}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Selector
-            label="Guruh"
-            isRequired
-            placeholder="Tanlang…"
-            value={form.groupId || undefined}
-            onChange={(v) => setForm({ ...form, groupId: v, amount: initial ? form.amount : priceOf(v) })}
-            options={groupOptions.map((g) => ({ value: g.id, label: g.name }))}
-            status={err(errors.groupId)}
+      <form id={PAY_FORM} noValidate onSubmit={submit} className="flex flex-col gap-5">
+        <FormField id="p-student" label="Oʻquvchi">
+          <SimpleSelect
+            id="p-student"
+            value={form.studentId}
+            onChange={(v) => {
+              const gid = groupsOf(v)[0]?.id ?? form.groupId;
+              setForm({ ...form, studentId: v, groupId: gid, amount: initial ? form.amount : priceOf(gid) });
+            }}
+            options={data.students.map((s) => ({ value: s.id, label: s.fullName }))}
           />
-          <NumberInput
-            label="Summa, soʻm"
-            isRequired
-            min={1000}
-            step={1000}
-            isIntegerOnly
-            formatValue={(v) => money(v).replace(' soʻm', '')}
-            value={form.amount || null}
-            onChange={(v) => setForm({ ...form, amount: v ?? 0 })}
-            status={err(errors.amount)}
-          />
+        </FormField>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField id="p-group" label="Guruh" required error={errors.groupId}>
+            <SimpleSelect
+              id="p-group"
+              placeholder="Tanlang…"
+              value={form.groupId}
+              onChange={(v) => setForm({ ...form, groupId: v, amount: initial ? form.amount : priceOf(v) })}
+              invalid={!!errors.groupId}
+              describedBy={errors.groupId ? 'p-group-error' : undefined}
+              options={groupOptions.map((g) => ({ value: g.id, label: g.name }))}
+            />
+          </FormField>
+          <FormField id="p-amount" label="Summa, soʻm" required error={errors.amount}>
+            <Input
+              inputMode="numeric"
+              className="tabular-nums"
+              value={form.amount ? plain(form.amount) : ''}
+              onChange={(e) => setForm({ ...form, amount: Number(digits(e.target.value)) || 0 })}
+              {...fieldAria('p-amount', errors.amount)}
+            />
+          </FormField>
         </div>
-        <Selector
-          label="Holat"
-          value={form.status}
-          onChange={(v) => {
-            const status = v as PaymentStatus;
-            setForm({ ...form, status, paidDate: status === 'tolangan' ? form.paidDate ?? today() : null });
-          }}
-          options={STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABEL[s] }))}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <DateInput
-            label="Toʻlangan sana"
-            weekStartsOn="mon"
-            format={formatDate}
-            description={form.status !== 'tolangan' ? 'Holat «Toʻlangan» boʻlganda kiritiladi' : undefined}
-            isDisabled={form.status !== 'tolangan'}
-            value={form.paidDate ? isoDate(form.paidDate) : undefined}
-            onChange={(v) =>
-              setForm({
-                ...form,
-                paidDate: v ?? null,
-                nextPaymentDate: !initial && v ? addMonthsISO(v, 1) : form.nextPaymentDate,
-              })
-            }
+        <FormField id="p-status" label="Holat">
+          <SimpleSelect
+            id="p-status"
+            value={form.status}
+            onChange={(v) => {
+              const status = v as PaymentStatus;
+              setForm({ ...form, status, paidDate: status === 'tolangan' ? form.paidDate ?? today() : null });
+            }}
+            options={STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABEL[s] }))}
           />
-          <DateInput
-            label={form.status === 'tolangan' ? 'Keyingi toʻlov sanasi' : 'Toʻlov muddati'}
-            isRequired
-            weekStartsOn="mon"
-            format={formatDate}
-            value={form.nextPaymentDate ? isoDate(form.nextPaymentDate) : undefined}
-            onChange={(v) => setForm({ ...form, nextPaymentDate: v ?? '' })}
-            status={err(errors.nextPaymentDate)}
-          />
+        </FormField>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField id="p-paid" label="Toʻlangan sana" description={!paid ? 'Holat «Toʻlangan» boʻlganda kiritiladi' : undefined}>
+            <DatePicker
+              id="p-paid"
+              disabled={!paid}
+              describedBy={!paid ? 'p-paid-desc' : undefined}
+              value={form.paidDate}
+              placeholder="—"
+              onChange={(v) =>
+                setForm({
+                  ...form,
+                  paidDate: v,
+                  nextPaymentDate: !initial ? addMonthsISO(v, 1) : form.nextPaymentDate,
+                })
+              }
+            />
+          </FormField>
+          <FormField id="p-next" label={paid ? 'Keyingi toʻlov sanasi' : 'Toʻlov muddati'} required error={errors.nextPaymentDate}>
+            <DatePicker
+              id="p-next"
+              value={form.nextPaymentDate || null}
+              invalid={!!errors.nextPaymentDate}
+              describedBy={errors.nextPaymentDate ? 'p-next-error' : undefined}
+              onChange={(v) => setForm({ ...form, nextPaymentDate: v })}
+            />
+          </FormField>
         </div>
-        <TextInput
-          label="Izoh"
-          isOptional
-          value={form.note ?? ''}
-          onChange={(v) => setForm({ ...form, note: v || undefined })}
-          placeholder="Masalan: naqd, Click, chegirma"
-        />
-        {serverError && (
-          <div role="alert">
-            <Banner status="error" title={serverError} />
-          </div>
-        )}
+        <FormField id="p-note" label="Izoh" optional>
+          <Input
+            placeholder="Masalan: naqd, Click, chegirma"
+            value={form.note ?? ''}
+            onChange={(e) => setForm({ ...form, note: e.target.value || undefined })}
+            {...fieldAria('p-note')}
+          />
+        </FormField>
+        {serverError && <FormError title={serverError} />}
       </form>
     </FormDialog>
   );
@@ -299,9 +308,13 @@ export function PaymentsTab() {
   const actions = (p: Payment, name: string) => (
     <div className="flex items-center justify-end gap-1">
       {p.status !== 'tolangan' && (
-        <Button size="sm" label="Toʻlandi" aria-label={`${name}: toʻlandi deb belgilash`} icon={<Icon icon={Check} />} onClick={() => markPaid(p)} />
+        <Button size="sm" variant="outline" aria-label={`${name}: toʻlandi deb belgilash`} onClick={() => markPaid(p)}>
+          <Check data-icon="inline-start" /> Toʻlandi
+        </Button>
       )}
-      <IconButton variant="ghost" size="sm" label={`${name} toʻlovini tahrirlash`} icon={<Icon icon={Pencil} />} onClick={() => openDialog(p)} />
+      <Button variant="ghost" size="icon-sm" aria-label={`${name} toʻlovini tahrirlash`} onClick={() => openDialog(p)}>
+        <Pencil />
+      </Button>
     </div>
   );
 
@@ -310,11 +323,15 @@ export function PaymentsTab() {
       <PageHeader
         title="Toʻlovlar"
         subtitle="Summa, toʻlangan va keyingi toʻlov sanalari, holat."
-        actions={<Button label="Toʻlov qoʻshish" variant="primary" icon={<Icon icon={Plus} />} onClick={() => openDialog('new')} />}
+        actions={
+          <Button onClick={() => openDialog('new')}>
+            <Plus data-icon="inline-start" /> Toʻlov qoʻshish
+          </Button>
+        }
       />
 
-      {/* Xulosa: har bir katak roʻyxatni shu holat boʻyicha filtrlaydi */}
-      <div className="mb-6 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+      {/* Xulosa: har bir karta roʻyxatni shu holat boʻyicha filtrlaydi */}
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
         {summary.map((c) => {
           const on = status === c.status;
           return (
@@ -323,46 +340,60 @@ export function PaymentsTab() {
               type="button"
               onClick={() => setStatus(on ? ALL : c.status)}
               aria-pressed={on}
-              className={cn('relative p-4 text-left transition-colors md:p-5', on ? 'bg-muted' : 'bg-card hover:bg-muted')}
+              className={cn(
+                'rounded-xl bg-card p-4 text-left shadow-xs ring-1 ring-foreground/10 transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 md:p-5',
+                on && 'ring-2 ring-primary',
+              )}
             >
-              <span className="flex items-center gap-2 text-sm font-medium text-secondary">
-                <span aria-hidden className={cn('size-2 rounded-full', DOT[c.status])} />
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span aria-hidden className={cn('size-2 rounded-full', PAY_DOT[c.status])} />
                 {c.label}
               </span>
               <span
                 className={cn(
                   'mt-1.5 block text-2xl font-semibold tabular-nums',
-                  c.status === 'kechikkan' && c.value > 0 ? 'text-error' : 'text-primary',
+                  c.status === 'kechikkan' && c.value > 0 && 'text-destructive',
                 )}
               >
                 {money(c.value)}
               </span>
-              <span className="mt-0.5 block text-sm text-secondary">{c.note}</span>
-              <span className={cn('mt-2 block text-xs font-medium', on ? 'text-primary' : 'text-secondary')}>
+              <span className="mt-0.5 block text-sm text-muted-foreground">{c.note}</span>
+              <span className={cn('mt-2 block text-xs font-medium', !on && 'text-muted-foreground')}>
                 {on ? 'Filtr yoqilgan, olib tashlash uchun bosing' : 'Roʻyxatda koʻrsatish'}
               </span>
-              {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-accent-bg" />}
             </button>
           );
         })}
       </div>
 
       <div className="mb-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_180px] sm:items-end">
-        <TextInput type="search" label="Qidirish" placeholder="Oʻquvchi ismi" startIcon={Search} hasClear value={q} onChange={(v) => setQ(v)} />
-        <Selector
-          label="Holat"
-          value={status}
-          onChange={(v) => setStatus(v as PaymentStatus | typeof ALL)}
-          options={[{ value: ALL, label: 'Barchasi' }, ...STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABEL[s] }))]}
-        />
-        <Selector
-          label="Guruh"
-          value={groupId}
-          onChange={setGroupId}
-          options={[{ value: ALL, label: 'Barchasi' }, ...admin.data.groups.map((g) => ({ value: g.id, label: g.name }))]}
-        />
+        <div className="grid gap-1.5">
+          <Label htmlFor="pay-q">Qidirish</Label>
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="pay-q" type="search" placeholder="Oʻquvchi ismi" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="pay-status">Holat</Label>
+          <SimpleSelect
+            id="pay-status"
+            value={status}
+            onChange={(v) => setStatus(v as PaymentStatus | typeof ALL)}
+            options={[{ value: ALL, label: 'Barchasi' }, ...STATUSES.map((s) => ({ value: s, label: PAYMENT_STATUS_LABEL[s] }))]}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="pay-group">Guruh</Label>
+          <SimpleSelect
+            id="pay-group"
+            value={groupId}
+            onChange={setGroupId}
+            options={[{ value: ALL, label: 'Barchasi' }, ...admin.data.groups.map((g) => ({ value: g.id, label: g.name }))]}
+          />
+        </div>
       </div>
-      <p className="mb-3 text-sm text-secondary" aria-live="polite">{list.length} ta toʻlov</p>
+      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">{list.length} ta toʻlov</p>
 
       {list.length === 0 ? (
         <Empty
@@ -371,35 +402,37 @@ export function PaymentsTab() {
           action={
             filtered && (
               <Button
-                label="Filtrlarni tozalash"
+                variant="outline"
                 onClick={() => {
                   setQ('');
                   setStatus(ALL);
                   setGroupId(ALL);
                 }}
-              />
+              >
+                Filtrlarni tozalash
+              </Button>
             )
           }
         />
       ) : (
-        <Card padding={0}>
+        <Card className="gap-0 py-0">
           {/* Telefonda: roʻyxat */}
-          <ul className="divide-y divide-border lg:hidden">
+          <ul className="divide-y lg:hidden">
             {rows.map(({ id, payment: p, name, group }) => (
               <li key={id} className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-primary">{name}</p>
-                    <p className="text-sm text-secondary">{group}</p>
+                    <p className="truncate font-medium">{name}</p>
+                    <p className="text-sm text-muted-foreground">{group}</p>
                   </div>
                   <PaymentBadge status={p.status} />
                 </div>
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-sm text-primary">
-                  <div><dt className="text-secondary">Summa</dt><dd className="font-semibold tabular-nums">{money(p.amount).replace(' soʻm', '')}</dd></div>
-                  <div><dt className="text-secondary">Toʻlangan</dt><dd className="font-medium tabular-nums">{formatDate(p.paidDate)}</dd></div>
+                <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                  <div><dt className="text-muted-foreground">Summa</dt><dd className="font-medium tabular-nums">{plain(p.amount)}</dd></div>
+                  <div><dt className="text-muted-foreground">Toʻlangan</dt><dd className="font-medium tabular-nums">{formatDate(p.paidDate)}</dd></div>
                   <div>
-                    <dt className="text-secondary">{p.status === 'tolangan' ? 'Keyingi' : 'Muddat'}</dt>
-                    <dd className={cn('font-medium tabular-nums', p.status === 'kechikkan' && 'text-error')}>{formatDate(p.nextPaymentDate)}</dd>
+                    <dt className="text-muted-foreground">{p.status === 'tolangan' ? 'Keyingi' : 'Muddat'}</dt>
+                    <dd className={cn('font-medium tabular-nums', p.status === 'kechikkan' && 'text-destructive')}>{formatDate(p.nextPaymentDate)}</dd>
                   </div>
                 </dl>
                 <div className="mt-3">{actions(p, name)}</div>
@@ -409,55 +442,43 @@ export function PaymentsTab() {
 
           {/* Katta ekranda: jadval */}
           <div className="hidden lg:block">
-            <Table<Row>
-              aria-label="Toʻlovlar roʻyxati"
-              data={rows}
-              idKey="id"
-              hasHover
-              columns={[
-                {
-                  key: 'name',
-                  header: 'Oʻquvchi',
-                  width: proportional(2),
-                  renderCell: (r) => (
-                    <span>
-                      <span className="block font-medium text-primary">{r.name}</span>
-                      {r.payment.note && <span className="block text-xs text-secondary">{r.payment.note}</span>}
-                    </span>
-                  ),
-                },
-                { key: 'group', header: 'Guruh', width: proportional(1) },
-                {
-                  key: 'amount',
-                  header: 'Summa',
-                  align: 'end',
-                  width: pixel(150),
-                  renderCell: (r) => <span className="whitespace-nowrap tabular-nums">{money(r.payment.amount)}</span>,
-                },
-                {
-                  key: 'paid',
-                  header: 'Toʻlangan',
-                  width: pixel(120),
-                  renderCell: (r) => <span className="tabular-nums">{formatDate(r.payment.paidDate)}</span>,
-                },
-                {
-                  key: 'next',
-                  header: 'Keyingi toʻlov / muddat',
-                  width: pixel(190),
-                  renderCell: (r) => (
-                    <span className={cn('tabular-nums', r.payment.status === 'kechikkan' && 'font-semibold text-error')}>
+            <Table aria-label="Toʻlovlar roʻyxati">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-4">Oʻquvchi</TableHead>
+                  <TableHead>Guruh</TableHead>
+                  <TableHead className="text-right">Summa</TableHead>
+                  <TableHead>Toʻlangan</TableHead>
+                  <TableHead>Keyingi toʻlov / muddat</TableHead>
+                  <TableHead>Holat</TableHead>
+                  <TableHead className="pr-4"><span className="sr-only">Amallar</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="pl-4">
+                      <span className="block font-medium">{r.name}</span>
+                      {r.payment.note && <span className="block text-xs text-muted-foreground">{r.payment.note}</span>}
+                    </TableCell>
+                    <TableCell className="tabular-nums">{r.group}</TableCell>
+                    <TableCell className="text-right tabular-nums">{money(r.payment.amount)}</TableCell>
+                    <TableCell className="tabular-nums">{formatDate(r.payment.paidDate)}</TableCell>
+                    <TableCell className={cn('tabular-nums', r.payment.status === 'kechikkan' && 'font-medium text-destructive')}>
                       {formatDate(r.payment.nextPaymentDate)}
-                    </span>
-                  ),
-                },
-                { key: 'status', header: 'Holat', width: pixel(130), renderCell: (r) => <PaymentBadge status={r.payment.status} /> },
-                { key: 'actions', header: <span className="sr-only">Amallar</span>, width: pixel(150), renderCell: (r) => actions(r.payment, r.name) },
-              ]}
-            />
+                    </TableCell>
+                    <TableCell><PaymentBadge status={r.payment.status} /></TableCell>
+                    <TableCell className="pr-4">{actions(r.payment, r.name)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
           {list.length > limit && (
-            <div className="border-t border-border p-4 text-center">
-              <Button label={`Yana ${Math.min(40, list.length - limit)} tasini koʻrsatish`} onClick={() => setLimit((l) => l + 40)} />
+            <div className="border-t p-4 text-center">
+              <Button variant="outline" onClick={() => setLimit((l) => l + 40)}>
+                Yana {Math.min(40, list.length - limit)} tasini koʻrsatish
+              </Button>
             </div>
           )}
         </Card>

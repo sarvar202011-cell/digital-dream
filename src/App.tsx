@@ -1,10 +1,13 @@
-import { AppShell } from '@astryxdesign/core/AppShell';
 import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { AdminSidebar } from './components/admin/AdminSidebar';
 import { AuthPage } from './components/auth/AuthPage';
-import { AdminSideNav } from './components/admin/AdminSideNav';
-import { SiteTopNav } from './components/layout/Header';
-import { Loading } from './components/ui';
+import { Loading } from './components/common';
 import { Footer } from './components/layout/Footer';
+import { SiteHeader } from './components/layout/Header';
+import { ThemeToggle } from './components/layout/ThemeToggle';
 import { UserPanel } from './components/user/UserPanel';
 import { SITE } from './config/site';
 import { useAuth } from './context/AuthContext';
@@ -13,10 +16,24 @@ import { isAdminRoute, ROUTE_TITLE, useHashRoute } from './hooks/useHashRoute';
 /** Admin paneli (diagrammalar, jadvallar, sana maydonlari) alohida faylga ajratiladi va faqat adminga yuklanadi. */
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel'));
 
+/** Klaviatura foydalanuvchisi uchun menyudan oʻtib ketish havolasi (WCAG 2.4.1). */
+const SkipLink = () => (
+  <a
+    href="#main"
+    onClick={(e) => {
+      e.preventDefault();
+      document.getElementById('main')?.focus();
+    }}
+    className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+  >
+    Asosiy qismga oʻtish
+  </a>
+);
+
 /**
- * Ilovaning ildiz komponenti: Astryx AppShell (yuqori menyu, admin uchun yon menyu, asosiy qism).
- * AppShell "Asosiy qismga oʻtish" havolasini va role="main" hududini oʻzi beradi.
- * Admin sahifalariga faqat "admin" roli bilan kirish mumkin, aks holda login sahifasi chiqadi.
+ * Ilovaning ildiz komponenti.
+ * • Sayt: yuqori menyu, asosiy qism, pastki qism.
+ * • Admin: shadcn Sidebar (yon menyu) + yuqori panel. Admin sahifalariga faqat "admin" roli bilan kiriladi.
  */
 export default function App() {
   const [route, navigate] = useHashRoute();
@@ -33,40 +50,49 @@ export default function App() {
       firstRender.current = false;
       return;
     }
-    const main = document.querySelector<HTMLElement>('[role="main"]');
-    if (main) {
-      if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
-      main.focus({ preventScroll: true });
-    }
+    document.getElementById('main')?.focus({ preventScroll: true });
   }, [route]);
 
-  let content;
-  if (route === 'kirish') {
-    content = <AuthPage navigate={navigate} />;
-  } else if (admin) {
-    content = isAdmin ? (
-      <Suspense fallback={<Loading text="Admin paneli yuklanmoqda…" />}>
-        <AdminPanel route={route} navigate={navigate} />
-      </Suspense>
-    ) : (
-      <AuthPage navigate={navigate} redirectTo={route} forRole="admin" />
+  if (admin && isAdmin) {
+    return (
+      <SidebarProvider>
+        <SkipLink />
+        <AdminSidebar route={route} navigate={navigate} />
+        <SidebarInset id="main" tabIndex={-1} className="outline-none">
+          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
+            <span className="truncate text-sm font-medium">{ROUTE_TITLE[route]}</span>
+            <div className="ml-auto flex items-center gap-2">
+              <ThemeToggle />
+              <Button variant="outline" size="sm" asChild>
+                <a href="#kurslar">Saytga oʻtish</a>
+              </Button>
+            </div>
+          </header>
+          <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
+            <Suspense fallback={<Loading text="Admin paneli yuklanmoqda…" />}>
+              <AdminPanel route={route} navigate={navigate} />
+            </Suspense>
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
     );
-  } else {
-    content = <UserPanel route={route} navigate={navigate} />;
   }
 
+  let content;
+  if (route === 'kirish') content = <AuthPage navigate={navigate} />;
+  else if (admin) content = <AuthPage navigate={navigate} redirectTo={route} forRole="admin" />;
+  else content = <UserPanel route={route} navigate={navigate} />;
+
   return (
-    <AppShell
-      height="auto"
-      variant={admin && isAdmin ? 'wash' : 'surface'}
-      contentPadding={0}
-      topNav={<SiteTopNav route={route} navigate={navigate} />}
-      sideNav={admin && isAdmin ? <AdminSideNav route={route} /> : undefined}
-    >
-      <div className="flex min-h-[calc(100dvh-64px)] flex-col">
-        <div className="flex-1">{content}</div>
-        {!admin && <Footer />}
-      </div>
-    </AppShell>
+    <div className="flex min-h-dvh flex-col">
+      <SkipLink />
+      <SiteHeader route={route} navigate={navigate} />
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
+        {content}
+      </main>
+      {!admin && route !== 'kirish' && <Footer />}
+    </div>
   );
 }

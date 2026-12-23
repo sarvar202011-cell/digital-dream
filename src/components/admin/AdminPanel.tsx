@@ -17,13 +17,13 @@ interface Props {
  */
 export default function AdminPanel({ route, navigate }: Props) {
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-8 md:px-8 md:py-10">
+    <>
       {route === 'admin' && <DashboardTab navigate={navigate} />}
       {route === 'admin-guruhlar' && <GroupsTab />}
       {route === 'admin-oquvchilar' && <StudentsTab />}
       {route === 'admin-davomat' && <AttendanceTab />}
       {route === 'admin-tolovlar' && <PaymentsTab />}
       {route === 'admin-arizalar' && <ApplicationsTab />}
-    </div>
+    </>
   );
 }

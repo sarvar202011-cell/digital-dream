@@ -1,30 +1,29 @@
-import { Avatar } from '@astryxdesign/core/Avatar';
-import { Badge } from '@astryxdesign/core/Badge';
-import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { HStack } from '@astryxdesign/core/HStack';
-import { Icon } from '@astryxdesign/core/Icon';
-import { IconButton } from '@astryxdesign/core/IconButton';
-import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList';
-import { Selector } from '@astryxdesign/core/Selector';
-import { pixel, proportional, Table } from '@astryxdesign/core/Table';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import { Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import { api } from '../../services/api';
 import type { Group, PaymentStatus, User } from '../../types';
 import { formatDate } from '../../utils/date';
 import { errorMessage, PAYMENT_STATUS_LABEL } from '../../utils/format';
-import { Empty, ErrorBox, FormDialog, Loading, PageHeader, PaymentBadge, useConfirm } from '../ui';
+import { ChoiceList } from '../ChoiceList';
+import { Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, Loading, PageHeader, PaymentBadge, SimpleSelect, useConfirm } from '../common';
 import { useAdminData } from './useAdminData';
 
 const STUDENT_FORM = 'student-form';
 const NO_GROUP = 'none';
 const ALL = 'all';
-const err = (message?: string) => (message ? { type: 'error' as const, message } : undefined);
+
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
 
 /* ---------- Yangi oʻquvchi oynasi ---------- */
 function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; groups: Group[]; onSaved: () => void; onClose: () => void }) {
@@ -66,54 +65,56 @@ function StudentDialog({ open, groups, onSaved, onClose }: { open: boolean; grou
       title="Yangi oʻquvchi"
       onClose={onClose}
       footer={
-        <HStack gap={2} hAlign="end">
-          <Button label="Bekor qilish" onClick={onClose} />
-          <Button type="submit" form={STUDENT_FORM} variant="primary" label="Oʻquvchini qoʻshish" isLoading={busy} />
-        </HStack>
+        <>
+          <Button variant="outline" onClick={onClose}>Bekor qilish</Button>
+          <Button type="submit" form={STUDENT_FORM} disabled={busy}>
+            {busy && <Spinner aria-hidden />}
+            Oʻquvchini qoʻshish
+          </Button>
+        </>
       }
     >
-      <form id={STUDENT_FORM} noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <TextInput
-          label="Ism-familiya"
-          isRequired
-          value={form.fullName}
-          onChange={(v) => setForm({ ...form, fullName: v })}
-          autoComplete="off"
-          status={err(errors.fullName)}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextInput
-            type="tel"
-            label="Telefon raqami"
-            isRequired
-            value={form.phone}
-            onChange={(v) => setForm({ ...form, phone: v })}
-            placeholder="+998 90 123 45 67"
-            status={err(errors.phone)}
-          />
-          <TextInput type="email" label="Email" isOptional value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
+      <form id={STUDENT_FORM} noValidate onSubmit={submit} className="flex flex-col gap-5">
+        <FormField id="s-name" label="Ism-familiya" required error={errors.fullName}>
+          <Input autoComplete="off" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} {...fieldAria('s-name', errors.fullName)} />
+        </FormField>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField id="s-phone" label="Telefon raqami" required error={errors.phone}>
+            <Input
+              type="tel"
+              placeholder="+998 90 123 45 67"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              {...fieldAria('s-phone', errors.phone)}
+            />
+          </FormField>
+          <FormField id="s-email" label="Email" optional>
+            <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} {...fieldAria('s-email')} />
+          </FormField>
         </div>
-        <TextInput
-          type="password"
+        <FormField
+          id="s-password"
           label="Kabinet paroli"
-          isOptional
+          optional
           description="Boʻsh qoldirilsa, parol 1234 boʻladi. Oʻquvchi uni kabinetga kirish uchun ishlatadi."
-          value={form.password}
-          onChange={(v) => setForm({ ...form, password: v })}
-          autoComplete="new-password"
-        />
-        <Selector
-          label="Guruh"
-          isOptional
-          value={form.groupId}
-          onChange={(v) => setForm({ ...form, groupId: v })}
-          options={[{ value: NO_GROUP, label: 'Hozircha guruhsiz' }, ...groups.map((g) => ({ value: g.id, label: g.name }))]}
-        />
-        {serverError && (
-          <div role="alert">
-            <Banner status="error" title={serverError} />
-          </div>
-        )}
+        >
+          <Input
+            type="password"
+            autoComplete="new-password"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            {...fieldAria('s-password', null, true)}
+          />
+        </FormField>
+        <FormField id="s-group" label="Guruh" optional>
+          <SimpleSelect
+            id="s-group"
+            value={form.groupId}
+            onChange={(v) => setForm({ ...form, groupId: v })}
+            options={[{ value: NO_GROUP, label: 'Hozircha guruhsiz' }, ...groups.map((g) => ({ value: g.id, label: g.name }))]}
+          />
+        </FormField>
+        {serverError && <FormError title={serverError} />}
       </form>
     </FormDialog>
   );
@@ -199,18 +200,20 @@ export function StudentsTab() {
 
   const groupsCell = (gs: Group[]) =>
     gs.length ? (
-      <div className="flex flex-wrap gap-1">{gs.map((g) => <Badge key={g.id} variant="blue" label={g.name} />)}</div>
+      <div className="flex flex-wrap gap-1">{gs.map((g) => <Badge key={g.id} variant="outline" className="tabular-nums">{g.name}</Badge>)}</div>
     ) : (
-      <span className="text-sm text-secondary">Guruhsiz</span>
+      <span className="text-sm text-muted-foreground">Guruhsiz</span>
     );
 
   const statusCell = (status?: PaymentStatus) =>
-    status ? <PaymentBadge status={status} /> : <span className="text-sm text-secondary">Toʻlov yoʻq</span>;
+    status ? <PaymentBadge status={status} /> : <span className="text-sm text-muted-foreground">Toʻlov yoʻq</span>;
 
   const rowActions = (s: User) => (
     <div className="flex items-center justify-end gap-1">
-      <Button size="sm" label="Guruhga qoʻshish" aria-label={`Guruhga qoʻshish: ${s.fullName}`} onClick={() => openAssign(s)} />
-      <IconButton variant="ghost" size="sm" label={`Oʻchirish: ${s.fullName}`} icon={<Icon icon={Trash2} />} onClick={() => removeStudent(s)} />
+      <Button size="sm" variant="outline" aria-label={`Guruhga qoʻshish: ${s.fullName}`} onClick={() => openAssign(s)}>Guruhga qoʻshish</Button>
+      <Button variant="ghost" size="icon-sm" aria-label={`Oʻchirish: ${s.fullName}`} onClick={() => removeStudent(s)}>
+        <Trash2 />
+      </Button>
     </div>
   );
 
@@ -224,41 +227,44 @@ export function StudentsTab() {
         subtitle={`Jami ${data.students.length} nafar oʻquvchi.`}
         actions={
           <Button
-            label="Oʻquvchi qoʻshish"
-            variant="primary"
-            icon={<Icon icon={Plus} />}
             onClick={() => {
               setAddKey((k) => k + 1);
               setAdding(true);
             }}
-          />
+          >
+            <Plus data-icon="inline-start" /> Oʻquvchi qoʻshish
+          </Button>
         }
       />
 
       <div className="mb-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px_200px] sm:items-end">
-        <TextInput
-          type="search"
-          label="Qidirish"
-          placeholder="Ism yoki telefon raqami"
-          startIcon={Search}
-          hasClear
-          value={q}
-          onChange={(v) => setQ(v)}
-        />
-        <Selector
-          label="Guruh"
-          value={groupFilter}
-          onChange={setGroupFilter}
-          options={[{ value: ALL, label: 'Barchasi' }, { value: NO_GROUP, label: 'Guruhsizlar' }, ...data.groups.map((g) => ({ value: g.id, label: g.name }))]}
-        />
-        <Selector
-          label="Toʻlov holati"
-          value={statusFilter}
-          onChange={(v) => setStatusFilter(v as PaymentStatus | typeof ALL)}
-          options={[{ value: ALL, label: 'Barchasi' }, ...STATUS_ORDER.map((s) => ({ value: s, label: PAYMENT_STATUS_LABEL[s] }))]}
-        />
+        <div className="grid gap-1.5">
+          <Label htmlFor="st-q">Qidirish</Label>
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="st-q" type="search" placeholder="Ism yoki telefon raqami" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="st-group">Guruh</Label>
+          <SimpleSelect
+            id="st-group"
+            value={groupFilter}
+            onChange={setGroupFilter}
+            options={[{ value: ALL, label: 'Barchasi' }, { value: NO_GROUP, label: 'Guruhsizlar' }, ...data.groups.map((g) => ({ value: g.id, label: g.name }))]}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="st-status">Toʻlov holati</Label>
+          <SimpleSelect
+            id="st-status"
+            value={statusFilter}
+            onChange={(v) => setStatusFilter(v as PaymentStatus | typeof ALL)}
+            options={[{ value: ALL, label: 'Barchasi' }, ...STATUS_ORDER.map((s) => ({ value: s, label: PAYMENT_STATUS_LABEL[s] }))]}
+          />
+        </div>
       </div>
-      <p className="mb-3 text-sm text-secondary" aria-live="polite">
+      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
         {filtered ? `${rows.length} ta natija` : `${rows.length} nafar`}
       </p>
 
@@ -269,61 +275,63 @@ export function StudentsTab() {
           action={
             filtered && (
               <Button
-                label="Filtrlarni tozalash"
+                variant="outline"
                 onClick={() => {
                   setQ('');
                   setGroupFilter(ALL);
                   setStatusFilter(ALL);
                 }}
-              />
+              >
+                Filtrlarni tozalash
+              </Button>
             )
           }
         />
       ) : (
-        <Card padding={0}>
+        <Card className="py-0">
           {/* Katta ekranda jadval, kichik ekranda roʻyxat */}
           <div className="hidden md:block">
-            <Table<Row>
-              aria-label="Oʻquvchilar roʻyxati"
-              data={rows}
-              idKey="id"
-              hasHover
-              density="balanced"
-              columns={[
-                {
-                  key: 'student',
-                  header: 'Oʻquvchi',
-                  width: proportional(2),
-                  renderCell: (r) => (
-                    <span className="flex items-center gap-3">
-                      <Avatar name={r.student.fullName} size="sm" />
-                      <span>
-                        <span className="block font-medium text-primary">{r.student.fullName}</span>
-                        <span className="block text-xs text-secondary tabular-nums">Qoʻshilgan: {formatDate(r.student.createdAt)}</span>
+            <Table aria-label="Oʻquvchilar roʻyxati">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-4">Oʻquvchi</TableHead>
+                  <TableHead>Telefon</TableHead>
+                  <TableHead>Guruhlar</TableHead>
+                  <TableHead>Toʻlov holati</TableHead>
+                  <TableHead className="pr-4"><span className="sr-only">Amallar</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="pl-4">
+                      <span className="flex items-center gap-3">
+                        <Avatar>
+                          <AvatarFallback>{initials(r.student.fullName)}</AvatarFallback>
+                        </Avatar>
+                        <span>
+                          <span className="block font-medium">{r.student.fullName}</span>
+                          <span className="block text-xs text-muted-foreground tabular-nums">Qoʻshilgan: {formatDate(r.student.createdAt)}</span>
+                        </span>
                       </span>
-                    </span>
-                  ),
-                },
-                {
-                  key: 'phone',
-                  header: 'Telefon',
-                  width: pixel(170),
-                  renderCell: (r) => <span className="whitespace-nowrap tabular-nums">{r.student.phone}</span>,
-                },
-                { key: 'groups', header: 'Guruhlar', width: proportional(1), renderCell: (r) => groupsCell(r.groups) },
-                { key: 'status', header: 'Toʻlov holati', width: pixel(150), renderCell: (r) => statusCell(r.status) },
-                { key: 'actions', header: <span className="sr-only">Amallar</span>, width: pixel(210), renderCell: (r) => rowActions(r.student) },
-              ]}
-            />
+                    </TableCell>
+                    <TableCell className="tabular-nums">{r.student.phone}</TableCell>
+                    <TableCell>{groupsCell(r.groups)}</TableCell>
+                    <TableCell>{statusCell(r.status)}</TableCell>
+                    <TableCell className="pr-4">{rowActions(r.student)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
 
-          <ul className="divide-y divide-border md:hidden">
+          <ul className="divide-y md:hidden">
             {rows.map((r) => (
               <li key={r.id} className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-medium text-primary">{r.student.fullName}</p>
-                    <p className="text-sm text-secondary tabular-nums">{r.student.phone}</p>
+                    <p className="font-medium">{r.student.fullName}</p>
+                    <p className="text-sm text-muted-foreground tabular-nums">{r.student.phone}</p>
                   </div>
                   {r.status && <PaymentBadge status={r.status} />}
                 </div>
@@ -352,32 +360,28 @@ export function StudentsTab() {
         subtitle={shownStudent?.fullName}
         onClose={() => setAssign(null)}
         footer={
-          <HStack gap={2} hAlign="end">
-            <Button label="Bekor qilish" onClick={() => setAssign(null)} />
-            <Button label="Guruhga qoʻshish" variant="primary" isDisabled={!assign?.groupId} onClick={saveAssign} />
-          </HStack>
+          <>
+            <Button variant="outline" onClick={() => setAssign(null)}>Bekor qilish</Button>
+            <Button disabled={!assign?.groupId} onClick={saveAssign}>Guruhga qoʻshish</Button>
+          </>
         }
       >
         {shownStudent && (
-          <RadioList
-            label={`${shownStudent.fullName} qaysi guruhga qoʻshilsin?`}
+          <ChoiceList
+            legend={`${shownStudent.fullName} qaysi guruhga qoʻshilsin?`}
             value={assign?.groupId ?? ''}
             onChange={(v) => assign && setAssign({ ...assign, groupId: v })}
-          >
-            {data.groups.map((g) => {
+            choices={data.groups.map((g) => {
               const already = g.studentIds.includes(shownStudent.id);
               const course = lookup.course(g.courseId);
-              return (
-                <RadioListItem
-                  key={g.id}
-                  value={g.id}
-                  label={g.name}
-                  description={already ? `${course?.title ?? ''} — allaqachon aʼzo` : course?.title}
-                  isDisabled={already}
-                />
-              );
+              return {
+                value: g.id,
+                label: g.name,
+                description: already ? `${course?.title ?? ''}, allaqachon aʼzo` : course?.title,
+                disabled: already,
+              };
             })}
-          </RadioList>
+          />
         )}
       </FormDialog>
     </div>

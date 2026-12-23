@@ -1,20 +1,17 @@
-import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Link } from '@astryxdesign/core/Link';
-import { Selector } from '@astryxdesign/core/Selector';
-import { Text } from '@astryxdesign/core/Text';
-import { TextArea } from '@astryxdesign/core/TextArea';
-import { TextInput } from '@astryxdesign/core/TextInput';
+import { CircleCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '../../context/AuthContext';
 import type { Route } from '../../hooks/useHashRoute';
 import { api, ApiError } from '../../services/api';
 import type { Course } from '../../types';
 import { errorMessage, phoneKey } from '../../utils/format';
 import { CourseIcon } from '../CourseIcon';
-import { PriceTag, TeacherContact } from '../ui';
+import { fieldAria, FormError, FormField, PriceTag, SimpleSelect, TeacherContact } from '../common';
 
 interface Props {
   courses: Course[];
@@ -25,8 +22,6 @@ interface Props {
 type FormKey = 'fullName' | 'phone' | 'courseId' | 'comment';
 const EMPTY: Record<FormKey, string> = { fullName: '', phone: '', courseId: '', comment: '' };
 const ORDER: FormKey[] = ['fullName', 'phone', 'courseId'];
-
-const err = (message?: string) => (message ? { type: 'error' as const, message } : undefined);
 
 /** Maydon oʻramidagi birinchi boshqariladigan elementga fokus beradi. */
 const focusField = (root: HTMLElement | null, key: string) =>
@@ -122,59 +117,61 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
   /* ---------- Yuborildi ---------- */
   if (done) {
     return (
-      <div className="mx-auto max-w-[640px] px-4 py-16 md:py-24">
+      <div className="mx-auto max-w-xl px-4 py-16 md:py-24">
         <div ref={doneRef} tabIndex={-1} className="outline-none">
-          <Heading level={1} type="display-2">Ariza yuborildi</Heading>
-          <Text as="p" type="large" color="secondary" display="block">
-            <span className="mt-4 block">
-              {selected?.title} kursi boʻyicha administrator <b className="text-primary tabular-nums">{form.phone}</b> raqamiga qoʻngʻiroq qiladi.
-            </span>
-          </Text>
+          <span className="grid size-12 place-items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <CircleCheck aria-hidden className="size-6" />
+          </span>
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight">Ariza yuborildi</h1>
+          <p className="mt-3 text-lg text-muted-foreground">
+            {selected?.title} kursi boʻyicha administrator <b className="font-medium text-foreground tabular-nums">{form.phone}</b> raqamiga qoʻngʻiroq qiladi.
+          </p>
         </div>
 
         {student ? (
           <div className="mt-10 flex flex-wrap gap-3">
-            <Button label="Kabinetga oʻtish" variant="primary" onClick={() => navigate('kabinet')} />
+            <Button onClick={() => navigate('kabinet')}>Kabinetga oʻtish</Button>
             <Button
-              label="Yana bir kursga yozilish"
+              variant="outline"
               onClick={() => {
                 setDone(false);
                 setForm({ ...EMPTY, fullName: student.fullName, phone: student.phone });
               }}
-            />
+            >
+              Yana bir kursga yozilish
+            </Button>
           </div>
         ) : (
-          <div className="mt-10">
-            <Card padding={6}>
-              <Heading level={2}>Kabinet ochasizmi?</Heading>
-              <Text as="p" color="secondary" display="block">
-                <span className="mt-2 block">
-                  Kabinetda davomat va toʻlov sanalarini koʻrasiz. Ism va telefon allaqachon bor, faqat parol oʻylab toping.
-                </span>
-              </Text>
-              <form onSubmit={openAccount} noValidate className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start">
-                <div className="flex-1">
-                  <TextInput
+          <Card className="mt-10">
+            <CardHeader>
+              <CardTitle className="text-lg"><h2>Kabinet ochasizmi?</h2></CardTitle>
+              <CardDescription>
+                Kabinetda davomat va toʻlov sanalarini koʻrasiz. Ism va telefon allaqachon bor, faqat parol oʻylab toping.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={openAccount} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                <FormField id="new-password" label="Parol" description="Kamida 4 ta belgi" error={accountError} className="flex-1">
+                  <Input
                     type="password"
-                    label="Parol"
-                    description="Kamida 4 ta belgi"
-                    value={password}
-                    onChange={(v) => setPassword(v)}
                     autoComplete="new-password"
-                    status={err(accountError ?? undefined)}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    {...fieldAria('new-password', accountError, true)}
                   />
-                </div>
-                <div className="sm:mt-[26px]">
-                  <Button type="submit" label="Kabinetni ochish" variant="primary" isLoading={accountBusy} />
-                </div>
+                </FormField>
+                <Button type="submit" className="sm:mt-[30px]" disabled={accountBusy}>
+                  {accountBusy && <Spinner aria-hidden />}
+                  Kabinetni ochish
+                </Button>
               </form>
               {accountExists && (
                 <p className="mt-3 text-sm">
-                  <Link href="#kirish">Kirish sahifasiga oʻtish</Link>
+                  <a href="#kirish" className="font-medium underline underline-offset-4">Kirish sahifasiga oʻtish</a>
                 </p>
               )}
-            </Card>
-          </div>
+            </CardContent>
+          </Card>
         )}
       </div>
     );
@@ -182,103 +179,105 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
 
   /* ---------- Forma ---------- */
   return (
-    <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-12 md:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16 lg:py-16">
+    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16 lg:py-16">
       <div>
-        <Heading level={1} type="display-2">Kursga yozilish</Heading>
-        <Text as="p" type="large" color="secondary" display="block">
-          <span className="mt-3 block max-w-[36rem]">
-            Toʻrtta maydon. Administrator qoʻngʻiroq qilib, guruh va birinchi dars kunini kelishib oladi.
-          </span>
-        </Text>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Kursga yozilish</h1>
+        <p className="mt-3 max-w-[36rem] text-lg text-muted-foreground">
+          Toʻrtta maydon. Administrator qoʻngʻiroq qilib, guruh va birinchi dars kunini kelishib oladi.
+        </p>
 
         <form ref={formRef} noValidate onSubmit={submit} className="mt-10 flex max-w-[36rem] flex-col gap-5">
           <div data-field="fullName">
-            <TextInput
-              label="Ism va familiya"
-              isRequired
-              size="lg"
-              value={form.fullName}
-              onChange={(v) => set('fullName', v)}
-              autoComplete="name"
-              status={err(errors.fullName)}
-            />
+            <FormField id="enroll-name" label="Ism va familiya" required error={errors.fullName}>
+              <Input
+                className="h-10"
+                autoComplete="name"
+                required
+                value={form.fullName}
+                onChange={(e) => set('fullName', e.target.value)}
+                {...fieldAria('enroll-name', errors.fullName)}
+              />
+            </FormField>
           </div>
           <div data-field="phone">
-            <TextInput
-              type="tel"
-              label="Telefon raqami"
-              isRequired
-              size="lg"
-              value={form.phone}
-              onChange={(v) => set('phone', v)}
-              placeholder="+998 90 123 45 67"
-              autoComplete="tel"
-              status={err(errors.phone)}
-            />
+            <FormField id="enroll-phone" label="Telefon raqami" required error={errors.phone}>
+              <Input
+                className="h-10"
+                type="tel"
+                autoComplete="tel"
+                required
+                placeholder="+998 90 123 45 67"
+                value={form.phone}
+                onChange={(e) => set('phone', e.target.value)}
+                {...fieldAria('enroll-phone', errors.phone)}
+              />
+            </FormField>
           </div>
           <div data-field="courseId">
-            <Selector
-              label="Kurs"
-              isRequired
-              size="lg"
-              placeholder="Kursni tanlang"
-              value={form.courseId || undefined}
-              onChange={(v) => set('courseId', v)}
-              options={courses.map((c) => ({ value: c.id, label: c.title }))}
-              status={err(errors.courseId)}
-            />
+            <FormField id="enroll-course" label="Kurs" required error={errors.courseId}>
+              <SimpleSelect
+                id="enroll-course"
+                className="h-10!"
+                placeholder="Kursni tanlang"
+                value={form.courseId}
+                onChange={(v) => set('courseId', v)}
+                invalid={!!errors.courseId}
+                describedBy={errors.courseId ? 'enroll-course-error' : undefined}
+                options={courses.map((c) => ({ value: c.id, label: c.title }))}
+              />
+            </FormField>
           </div>
           <div data-field="comment">
-            <TextArea
-              label="Izoh"
-              isOptional
-              description="Masalan, qaysi vaqt sizga qulay."
-              rows={3}
-              value={form.comment}
-              onChange={(v) => set('comment', v)}
-            />
+            <FormField id="enroll-comment" label="Izoh" optional description="Masalan, qaysi vaqt sizga qulay.">
+              <Textarea rows={3} value={form.comment} onChange={(e) => set('comment', e.target.value)} {...fieldAria('enroll-comment', null, true)} />
+            </FormField>
           </div>
-          {serverError && (
-            <div role="alert">
-              <Banner status="error" title="Ariza yuborilmadi" description={serverError} />
-            </div>
-          )}
+          {serverError && <FormError title="Ariza yuborilmadi" description={serverError} />}
           <div>
-            <Button type="submit" label="Ariza yuborish" variant="primary" size="lg" isLoading={busy} />
+            <Button type="submit" size="lg" className="px-5" disabled={busy}>
+              {busy && <Spinner aria-hidden />}
+              Ariza yuborish
+            </Button>
           </div>
         </form>
       </div>
 
       {/* Tanlangan kurs */}
       <aside aria-label="Tanlangan kurs" className="lg:sticky lg:top-24 lg:self-start">
-        <Card padding={0}>
+        <Card>
           {selected ? (
             <>
-              <div className="flex items-center gap-3 border-b border-border p-5">
-                <CourseIcon course={selected} size="sm" />
-                <p className="font-heading text-lg leading-snug font-semibold text-primary">{selected.title}</p>
-              </div>
-              <dl className="space-y-3 p-5 text-sm">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-secondary">Ustoz</dt>
-                  <dd className="text-right"><TeacherContact name={selected.teacher} phone={selected.teacherPhone} /></dd>
+              <CardHeader className="border-b">
+                <div className="flex items-center gap-3">
+                  <CourseIcon course={selected} size="sm" />
+                  <CardTitle className="text-base">{selected.title}</CardTitle>
                 </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-secondary">Davomiyligi</dt>
-                  <dd className="font-medium text-primary">{selected.durationMonths} oy</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-secondary">Darslar</dt>
-                  <dd className="text-right font-medium text-primary">{selected.scheduleText}</dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 border-t border-border pt-3">
-                  <dt className="text-secondary">Oyiga</dt>
-                  <dd className="text-right text-xl"><PriceTag course={selected} className="justify-end" /></dd>
-                </div>
-              </dl>
+              </CardHeader>
+              <CardContent>
+                <dl className="space-y-3 text-sm">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">Ustoz</dt>
+                    <dd className="text-right"><TeacherContact name={selected.teacher} phone={selected.teacherPhone} /></dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">Davomiyligi</dt>
+                    <dd className="font-medium">{selected.durationMonths} oy</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">Darslar</dt>
+                    <dd className="text-right font-medium">{selected.scheduleText}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 border-t pt-3">
+                    <dt className="text-muted-foreground">Oyiga</dt>
+                    <dd className="text-right text-lg"><PriceTag course={selected} className="justify-end" /></dd>
+                  </div>
+                </dl>
+              </CardContent>
             </>
           ) : (
-            <p className="p-5 text-sm text-secondary">Kursni tanlang, shu yerda uning narxi va jadvali chiqadi.</p>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">Kursni tanlang, shu yerda uning narxi va jadvali chiqadi.</p>
+            </CardContent>
           )}
         </Card>
       </aside>

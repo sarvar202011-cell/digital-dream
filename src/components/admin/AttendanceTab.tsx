@@ -1,27 +1,34 @@
-import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { DateInput } from '@astryxdesign/core/DateInput';
-import { Heading } from '@astryxdesign/core/Heading';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Selector } from '@astryxdesign/core/Selector';
+import { TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Alert, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import { api } from '../../services/api';
 import type { AttendanceStatus, WeekDay } from '../../types';
 import { daysLabel, formatDate, parseISO, today, todayDate } from '../../utils/date';
 import { ATTENDANCE_LABEL, cn, errorMessage } from '../../utils/format';
-import { Empty, ErrorBox, isoDate, Loading, PageHeader, useConfirm } from '../ui';
+import { DatePicker, Empty, ErrorBox, Loading, PageHeader, SimpleSelect, useConfirm } from '../common';
 import { useAdminData } from './useAdminData';
 
 const OPTIONS: AttendanceStatus[] = ['keldi', 'kelmadi', 'sababli'];
 
-/** Tarix jadvalidagi kataklar: belgi + Astryx holat ranglari. */
+/** Tarix jadvalidagi kataklar: belgi + holat ranglari. */
 const CELL: Record<AttendanceStatus, { sym: string; cls: string }> = {
-  keldi: { sym: '✓', cls: 'bg-success-muted text-on-success-muted' },
-  kelmadi: { sym: '✕', cls: 'bg-error-muted text-on-error-muted' },
-  sababli: { sym: 'S', cls: 'bg-warning-muted text-on-warning-muted' },
+  keldi: { sym: '✓', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' },
+  kelmadi: { sym: '✕', cls: 'bg-red-500/15 text-red-700 dark:text-red-400' },
+  sababli: { sym: 'S', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
+};
+
+/** Tanlangan holat tugmasining rangi. */
+const ON: Record<AttendanceStatus, string> = {
+  keldi: 'data-[state=on]:bg-emerald-500/15 data-[state=on]:text-emerald-700 dark:data-[state=on]:text-emerald-400',
+  kelmadi: 'data-[state=on]:bg-red-500/15 data-[state=on]:text-red-700 dark:data-[state=on]:text-red-400',
+  sababli: 'data-[state=on]:bg-amber-500/15 data-[state=on]:text-amber-700 dark:data-[state=on]:text-amber-400',
 };
 
 /** Davomat: guruh va sana boʻyicha belgilash, saqlash va oldingi darslar tarixi. */
@@ -112,167 +119,157 @@ export function AttendanceTab() {
       <PageHeader title="Davomat" subtitle="Guruh va sanani tanlang, har bir oʻquvchini belgilang va saqlang." />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,320px)_220px] sm:items-end">
-        <Selector
-          label="Guruh"
-          value={groupId || undefined}
-          onChange={(v) => void guard(() => setGroupId(v))}
-          options={data.groups.map((g) => ({ value: g.id, label: `${g.name}, ${lookup.course(g.courseId)?.title ?? ''}` }))}
-        />
-        <DateInput
-          label="Sana"
-          value={isoDate(date)}
-          max={isoDate(today())}
-          weekStartsOn="mon"
-            format={formatDate}
-          onChange={(v) => {
-            if (v) void guard(() => setDate(v));
-          }}
-        />
+        <div className="grid gap-1.5">
+          <Label htmlFor="att-group">Guruh</Label>
+          <SimpleSelect
+            id="att-group"
+            value={groupId}
+            onChange={(v) => void guard(() => setGroupId(v))}
+            options={data.groups.map((g) => ({ value: g.id, label: `${g.name}, ${lookup.course(g.courseId)?.title ?? ''}` }))}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="att-date">Sana</Label>
+          <DatePicker id="att-date" value={date} max={today()} onChange={(v) => void guard(() => setDate(v))} />
+        </div>
       </div>
 
       {group && (
-        <p className="mb-5 text-sm text-secondary">
+        <p className="mb-5 text-sm text-muted-foreground">
           Jadval: {daysLabel(group.schedule.days)}, {group.schedule.time}. Ustoz: {group.teacher}.
         </p>
       )}
       {group && !isLessonDay && (
-        <div className="mb-5 max-w-[780px]">
-          <Banner status="warning" title={`${formatDate(date)} bu guruhning dars kuni emas.`} />
-        </div>
+        <Alert className="mb-5 max-w-3xl border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300">
+          <TriangleAlert />
+          <AlertTitle>{formatDate(date)} bu guruhning dars kuni emas.</AlertTitle>
+        </Alert>
       )}
 
       {/* Belgilash varaqasi: ism va tugmalar orasidagi masofa qisqa boʻlishi uchun tor */}
-      <div className="max-w-[780px]">
-        <Card padding={0}>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted px-4 py-3.5 sm:px-5">
-            <div>
-              <Heading level={2}>{formatDate(date)}</Heading>
-              <p className="text-sm text-secondary" aria-live="polite">
-                Belgilangan: <span className="tabular-nums">{marked} / {students.length}</span>
-                {dirty && <span className="ml-2 font-medium text-error">Saqlanmagan</span>}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                label={marked ? 'Qolganlari keldi' : 'Hammasi keldi'}
-                isDisabled={!students.length || marked === students.length || records.loading}
-                onClick={fillRest}
-              />
-              <Button
-                size="sm"
-                variant="primary"
-                label="Davomatni saqlash"
-                isLoading={saving}
-                isDisabled={!students.length || future || !dirty}
-                onClick={save}
-              />
-            </div>
-          </div>
+      <Card className="max-w-3xl gap-0 py-0">
+        <CardHeader className="border-b bg-muted/40 py-4">
+          <CardTitle className="text-base"><h2 className="tabular-nums">{formatDate(date)}</h2></CardTitle>
+          <CardDescription aria-live="polite">
+            Belgilangan: <span className="tabular-nums">{marked} / {students.length}</span>
+            {dirty && <span className="ml-2 font-medium text-destructive">Saqlanmagan</span>}
+          </CardDescription>
+          <CardAction className="flex flex-wrap justify-end gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!students.length || marked === students.length || records.loading}
+              onClick={fillRest}
+            >
+              {marked ? 'Qolganlari keldi' : 'Hammasi keldi'}
+            </Button>
+            <Button size="sm" disabled={saving || !students.length || future || !dirty} onClick={save}>
+              {saving && <Spinner aria-hidden />}
+              Davomatni saqlash
+            </Button>
+          </CardAction>
+        </CardHeader>
 
-          {records.loading && !records.data ? (
-            <div className="px-5">
-              <Loading />
-            </div>
-          ) : students.length === 0 ? (
-            <div className="p-5">
-              <Empty compact title="Guruhda oʻquvchi yoʻq" description="Oʻquvchilarni «Guruhlar» boʻlimida qoʻshing." />
-            </div>
-          ) : (
-            <ul className={cn('divide-y divide-border', records.loading && 'opacity-60')} aria-busy={records.loading || undefined}>
-              {students.map((sid, i) => {
-                const name = lookup.studentName(sid);
-                return (
-                  <li
-                    key={sid}
-                    className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:px-5"
+        {records.loading && !records.data ? (
+          <Loading />
+        ) : students.length === 0 ? (
+          <div className="p-5">
+            <Empty compact title="Guruhda oʻquvchi yoʻq" description="Oʻquvchilarni «Guruhlar» boʻlimida qoʻshing." />
+          </div>
+        ) : (
+          <ul className={cn('divide-y', records.loading && 'opacity-60')} aria-busy={records.loading || undefined}>
+            {students.map((sid, i) => {
+              const name = lookup.studentName(sid);
+              return (
+                <li
+                  key={sid}
+                  className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:px-6"
+                >
+                  <span className="text-right text-sm text-muted-foreground tabular-nums">{i + 1}</span>
+                  <span className="font-medium">{name}</span>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    spacing={0}
+                    size="sm"
+                    aria-label={`${name}: davomat`}
+                    className="col-start-2 w-full sm:col-start-auto sm:w-auto"
+                    disabled={records.loading}
+                    value={draft[sid] ?? ''}
+                    onValueChange={(v) => v && setDraft((d) => ({ ...d, [sid]: v as AttendanceStatus }))}
                   >
-                    <span className="text-right text-sm text-secondary tabular-nums">{i + 1}</span>
-                    <span className="font-medium text-primary">{name}</span>
-                    <div className="col-start-2 sm:col-start-auto">
-                      <SegmentedControl
-                        label={`${name}: davomat`}
-                        layout="fill"
-                        value={draft[sid] ?? ''}
-                        isDisabled={records.loading}
-                        onChange={(v) => setDraft((d) => ({ ...d, [sid]: v as AttendanceStatus }))}
-                      >
-                        {OPTIONS.map((o) => (
-                          <SegmentedControlItem key={o} value={o} label={ATTENDANCE_LABEL[o]} />
-                        ))}
-                      </SegmentedControl>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-      </div>
+                    {OPTIONS.map((o) => (
+                      <ToggleGroupItem key={o} value={o} className={cn('flex-1 px-3 sm:flex-none', ON[o])}>
+                        {ATTENDANCE_LABEL[o]}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
 
       {/* Tarix */}
-      <div className="mt-10">
-        <Heading level={2}>Oldingi darslar</Heading>
-      </div>
-      <p className="mt-1 mb-4 text-sm text-secondary">
+      <h2 className="mt-10 text-xl font-semibold tracking-tight">Oldingi darslar</h2>
+      <p className="mt-1 mb-4 text-sm text-muted-foreground">
         Sanani bosib, oʻsha kun davomatini oching.{' '}
         {OPTIONS.map((k) => `${CELL[k].sym} ${ATTENDANCE_LABEL[k].toLowerCase()}`).join(', ')}.
       </p>
       {history.dates.length === 0 ? (
         <Empty compact title="Davomat hali yuritilmagan" description="Birinchi darsdan keyin shu yerda chiqadi." />
       ) : (
-        <Card padding={0}>
+        <Card className="py-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
               <caption className="sr-only">{group?.name} guruhining oxirgi darslardagi davomati</caption>
-              <thead className="border-b border-border bg-muted text-secondary">
+              <thead className="border-b bg-muted/40 text-muted-foreground">
                 <tr>
                   <th scope="col" className="sticky left-0 bg-muted px-4 py-2.5 font-medium">Oʻquvchi</th>
                   {history.dates.map((d) => (
                     <th key={d} scope="col" className="px-1 py-2 text-center font-medium">
-                      <button
-                        type="button"
+                      <Button
+                        variant={d === date ? 'default' : 'ghost'}
+                        size="sm"
                         onClick={() => d !== date && void guard(() => setDate(d))}
                         aria-pressed={d === date}
                         aria-label={`${formatDate(d)} davomatini ochish`}
-                        className={cn(
-                          'min-h-9 rounded-md px-2 tabular-nums',
-                          d === date ? 'bg-accent-bg text-on-accent' : 'text-primary hover:bg-card',
-                        )}
+                        className="tabular-nums"
                       >
                         {formatDate(d).slice(0, 5)}
-                      </button>
+                      </Button>
                     </th>
                   ))}
                   <th scope="col" className="px-4 py-2.5 text-right font-medium">Qatnashuv</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y">
                 {students.map((sid) => {
                   const vals = history.dates.map((d) => history.get(sid, d));
                   const counted = vals.filter(Boolean).length;
                   const came = vals.filter((v) => v === 'keldi').length;
                   return (
                     <tr key={sid}>
-                      <th scope="row" className="sticky left-0 bg-card px-4 py-2 font-medium whitespace-nowrap text-primary">
+                      <th scope="row" className="sticky left-0 bg-card px-4 py-2 font-medium whitespace-nowrap">
                         {lookup.studentName(sid)}
                       </th>
                       {vals.map((v, i) => (
                         <td key={history.dates[i]} className="px-1 py-1.5 text-center">
                           {v ? (
-                            <span className={cn('inline-grid size-8 place-items-center rounded-sm font-bold', CELL[v].cls)}>
+                            <span className={cn('inline-grid size-8 place-items-center rounded-md font-semibold', CELL[v].cls)}>
                               <span aria-hidden>{CELL[v].sym}</span>
                               <span className="sr-only">{ATTENDANCE_LABEL[v]}</span>
                             </span>
                           ) : (
                             <>
-                              <span aria-hidden className="text-secondary">–</span>
+                              <span aria-hidden className="text-muted-foreground">–</span>
                               <span className="sr-only">Belgilanmagan</span>
                             </>
                           )}
                         </td>
                       ))}
-                      <td className="px-4 py-2 text-right font-semibold text-primary tabular-nums">
+                      <td className="px-4 py-2 text-right font-semibold tabular-nums">
                         {counted ? `${Math.round((came / counted) * 100)}%` : '—'}
                       </td>
                     </tr>

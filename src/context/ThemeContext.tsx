@@ -1,8 +1,4 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { InternationalizationProvider } from '@astryxdesign/core/i18n';
-import { Theme } from '@astryxdesign/core/theme';
-import { defaultThemeSlug, themes } from '../astryx-themes';
-import { astryxUz } from '../i18n/astryxUz';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -29,7 +25,7 @@ function readMode(): ThemeMode {
 }
 
 /**
- * Astryx ildizi: Neutral mavzu, kunduzgi/tungi rejim va oʻzbekcha tizim matnlari.
+ * Kunduzgi / tungi rejim (shadcn/ui usuli: <html> elementidagi "dark" klassi).
  * Rejim saqlanadi; "system" — qurilma sozlamasiga ergashadi.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -44,6 +40,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resolved: 'light' | 'dark' = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', resolved === 'dark');
+    root.style.colorScheme = resolved;
+  }, [resolved]);
 
   const value = useMemo<ThemeValue>(
     () => ({
@@ -61,32 +63,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [mode, resolved],
   );
 
-  return (
-    <ThemeContext.Provider value={value}>
-      <InternationalizationProvider locale="uz" messages={{ uz: astryxUz }}>
-        <Theme theme={themes[defaultThemeSlug]} mode={mode}>
-          {children}
-        </Theme>
-      </InternationalizationProvider>
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export const useTheme = (): ThemeValue => useContext(ThemeContext);
-
-/**
- * Astryx rang tokenining joriy qiymati rgb() koʻrinishida (diagramma kabi CSS oʻzgaruvchisini
- * oʻqiy olmaydigan joylar uchun). Neutral mavzusi ranglari light-dark() bilan yozilgan, shuning
- * uchun qiymat yashirin sinov elementi orqali hisoblanadi — joriy rejimga mos rang qaytadi.
- * Mavzu rejimni layout effektda yangilaydi, shuning uchun buni useEffect ichida chaqiring.
- */
-export function cssColor(name: string, fallback: string): string {
-  const host = document.querySelector('#root [data-astryx-theme]') ?? document.body;
-  const probe = document.createElement('span');
-  probe.style.display = 'none';
-  probe.style.color = `var(${name}, ${fallback})`;
-  host.appendChild(probe);
-  const color = getComputedStyle(probe).color;
-  probe.remove();
-  return color || fallback;
-}

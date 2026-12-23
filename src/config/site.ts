@@ -1,6 +1,6 @@
 /* =====================================================================
    Markaz maʼlumotlari — brendga moslash uchun shu faylni tahrirlang.
-   Dizayn: Astryx Neutral mavzusi (src/astryx-themes.ts), logotip: src/components/layout/Header.tsx
+   Dizayn: shadcn/ui (src/components/ui, mavzu ranglari src/index.css), logotip: public/logo*.png va public/logo.jpg
    ===================================================================== */
 export const SITE = {
   name: 'Digital Dream',

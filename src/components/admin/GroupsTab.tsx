@@ -1,28 +1,21 @@
-import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { Heading } from '@astryxdesign/core/Heading';
-import { HStack } from '@astryxdesign/core/HStack';
-import { Icon } from '@astryxdesign/core/Icon';
-import { IconButton } from '@astryxdesign/core/IconButton';
-import { Selector } from '@astryxdesign/core/Selector';
-import { TextInput } from '@astryxdesign/core/TextInput';
-import { TimeInput } from '@astryxdesign/core/TimeInput';
-import { ToggleButton } from '@astryxdesign/core/ToggleButton';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../services/api';
 import type { Course, Group, GroupPayload, WeekDay } from '../../types';
 import { daysLabel, WEEKDAYS } from '../../utils/date';
-import { errorMessage } from '../../utils/format';
-import { Empty, ErrorBox, FormDialog, hueOf, hueStyle, Loading, PageHeader, useConfirm } from '../ui';
+import { cn, errorMessage } from '../../utils/format';
+import { Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, hue, Loading, PageHeader, SimpleSelect, useConfirm } from '../common';
 import { useAdminData } from './useAdminData';
 
-type TimeValue = Parameters<NonNullable<React.ComponentProps<typeof TimeInput>['onChange']>>[0];
-
 const FORM_ID = 'group-form';
-const err = (message?: string | null) => (message ? { type: 'error' as const, message } : undefined);
+const weekdayOrder = (d: WeekDay) => d || 7;
 
 /* ---------- Guruh yaratish / tahrirlash oynasi ---------- */
 function GroupDialog({ open, courses, initial, onSaved, onClose }: {
@@ -41,19 +34,6 @@ function GroupDialog({ open, courses, initial, onSaved, onClose }: {
   const [errors, setErrors] = useState<{ name?: string; teacher?: string; days?: string; time?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const toggleDay = (d: WeekDay) => {
-    setErrors((e) => ({ ...e, days: undefined }));
-    setForm((f) => ({
-      ...f,
-      schedule: {
-        ...f.schedule,
-        days: (f.schedule.days.includes(d) ? f.schedule.days.filter((x) => x !== d) : [...f.schedule.days, d]).sort(
-          (a, b) => (a || 7) - (b || 7),
-        ),
-      },
-    }));
-  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -84,81 +64,87 @@ function GroupDialog({ open, courses, initial, onSaved, onClose }: {
       title={initial ? 'Guruhni tahrirlash' : 'Yangi guruh'}
       onClose={onClose}
       footer={
-        <HStack gap={2} hAlign="end">
-          <Button label="Bekor qilish" onClick={onClose} />
-          <Button type="submit" form={FORM_ID} variant="primary" label={initial ? 'Saqlash' : 'Guruh yaratish'} isLoading={busy} />
-        </HStack>
+        <>
+          <Button variant="outline" onClick={onClose}>Bekor qilish</Button>
+          <Button type="submit" form={FORM_ID} disabled={busy}>
+            {busy && <Spinner aria-hidden />}
+            {initial ? 'Saqlash' : 'Guruh yaratish'}
+          </Button>
+        </>
       }
     >
-      <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextInput
-            label="Guruh nomi"
-            isRequired
-            value={form.name}
-            onChange={(v) => {
-              setForm({ ...form, name: v });
-              setErrors((x) => ({ ...x, name: undefined }));
-            }}
-            placeholder="Masalan: FE-102"
-            autoComplete="off"
-            status={err(errors.name)}
-          />
-          <Selector
-            label="Kurs"
-            value={form.courseId}
-            onChange={(v) => {
-              const c = courses.find((x) => x.id === v);
-              setForm({ ...form, courseId: v, teacher: c?.teacher ?? form.teacher });
-            }}
-            options={courses.map((c) => ({ value: c.id, label: c.title }))}
-          />
+      <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-5">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField id="g-name" label="Guruh nomi" required error={errors.name}>
+            <Input
+              autoComplete="off"
+              placeholder="Masalan: CS-103"
+              value={form.name}
+              onChange={(e) => {
+                setForm({ ...form, name: e.target.value });
+                setErrors((x) => ({ ...x, name: undefined }));
+              }}
+              {...fieldAria('g-name', errors.name)}
+            />
+          </FormField>
+          <FormField id="g-course" label="Kurs">
+            <SimpleSelect
+              id="g-course"
+              value={form.courseId}
+              onChange={(v) => {
+                const c = courses.find((x) => x.id === v);
+                setForm({ ...form, courseId: v, teacher: c?.teacher ?? form.teacher });
+              }}
+              options={courses.map((c) => ({ value: c.id, label: c.title }))}
+            />
+          </FormField>
         </div>
-        <TextInput
-          label="Ustoz"
-          isRequired
-          value={form.teacher}
-          onChange={(v) => {
-            setForm({ ...form, teacher: v });
-            setErrors((x) => ({ ...x, teacher: undefined }));
-          }}
-          status={err(errors.teacher)}
-        />
-        <fieldset aria-describedby={errors.days ? 'group-days-error' : undefined}>
-          <legend className="mb-1.5 text-sm font-medium text-primary">Dars kunlari</legend>
-          <div className="flex flex-wrap gap-2">
+        <FormField id="g-teacher" label="Ustoz" required error={errors.teacher}>
+          <Input
+            value={form.teacher}
+            onChange={(e) => {
+              setForm({ ...form, teacher: e.target.value });
+              setErrors((x) => ({ ...x, teacher: undefined }));
+            }}
+            {...fieldAria('g-teacher', errors.teacher)}
+          />
+        </FormField>
+        <Field data-invalid={errors.days ? true : undefined} className="gap-2">
+          <FieldLabel id="g-days-label">Dars kunlari</FieldLabel>
+          <ToggleGroup
+            type="multiple"
+            variant="outline"
+            aria-labelledby="g-days-label"
+            aria-describedby={errors.days ? 'g-days-error' : undefined}
+            className="flex-wrap"
+            value={form.schedule.days.map(String)}
+            onValueChange={(vals) => {
+              setErrors((e) => ({ ...e, days: undefined }));
+              const days = vals.map((v) => Number(v) as WeekDay).sort((a, b) => weekdayOrder(a) - weekdayOrder(b));
+              setForm((f) => ({ ...f, schedule: { ...f.schedule, days } }));
+            }}
+          >
             {WEEKDAYS.map((d) => (
-              <ToggleButton
-                key={d.value}
-                label={d.short}
-                aria-label={d.long}
-                isPressed={form.schedule.days.includes(d.value)}
-                onPressedChange={() => toggleDay(d.value)}
-              />
+              <ToggleGroupItem key={d.value} value={String(d.value)} aria-label={d.long} className="min-w-11">
+                {d.short}
+              </ToggleGroupItem>
             ))}
-          </div>
-          {errors.days && (
-            <p id="group-days-error" className="mt-1.5 text-sm font-medium text-error">{errors.days}</p>
-          )}
-        </fieldset>
-        <div className="sm:max-w-48">
-          <TimeInput
-            label="Dars vaqti"
-            isRequired
-            hourFormat="24h"
-            value={form.schedule.time as TimeValue}
-            onChange={(v) => {
-              setForm({ ...form, schedule: { ...form.schedule, time: v ?? '' } });
+          </ToggleGroup>
+          {errors.days && <FieldError id="g-days-error">{errors.days}</FieldError>}
+        </Field>
+        <FormField id="g-time" label="Dars vaqti" required error={errors.time} className="sm:max-w-48">
+          <Input
+            type="time"
+            step={300}
+            value={form.schedule.time}
+            onChange={(e) => {
+              setForm({ ...form, schedule: { ...form.schedule, time: e.target.value } });
               setErrors((x) => ({ ...x, time: undefined }));
             }}
-            status={err(errors.time)}
+            {...fieldAria('g-time', errors.time)}
           />
-        </div>
-        {serverError && (
-          <div role="alert">
-            <Banner status="error" title={serverError} />
-          </div>
-        )}
+        </FormField>
+        {serverError && <FormError title={serverError} />}
       </form>
     </FormDialog>
   );
@@ -204,18 +190,15 @@ export function GroupsTab() {
       <PageHeader
         title="Guruhlar"
         subtitle={`${data.groups.length} ta guruhda ${seats} oʻrin band.`}
-        actions={<Button label="Guruh yaratish" variant="primary" icon={<Icon icon={Plus} />} onClick={() => openDialog('new')} />}
+        actions={
+          <Button onClick={() => openDialog('new')}>
+            <Plus data-icon="inline-start" /> Guruh yaratish
+          </Button>
+        }
       />
-      <div className="mb-5 max-w-sm">
-        <TextInput
-          type="search"
-          label="Qidirish"
-          placeholder="Guruh, kurs yoki ustoz"
-          startIcon={Search}
-          hasClear
-          value={q}
-          onChange={(v) => setQ(v)}
-        />
+      <div className="relative mb-5 max-w-sm">
+        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input type="search" aria-label="Qidirish" placeholder="Guruh, kurs yoki ustoz" className="pl-8" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       {groups.length === 0 ? (
@@ -223,35 +206,37 @@ export function GroupsTab() {
           title={q ? `«${q.trim()}» boʻyicha guruh yoʻq` : 'Hali guruh yaratilmagan'}
           action={
             q ? (
-              <Button label="Qidiruvni tozalash" onClick={() => setQ('')} />
+              <Button variant="outline" onClick={() => setQ('')}>Qidiruvni tozalash</Button>
             ) : (
-              <Button label="Guruh yaratish" variant="primary" onClick={() => openDialog('new')} />
+              <Button onClick={() => openDialog('new')}>Guruh yaratish</Button>
             )
           }
         />
       ) : (
-        <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {groups.map((g) => {
             const course = lookup.course(g.courseId);
             const candidates = data.students.filter((s) => !g.studentIds.includes(s.id));
+            const addId = `add-${g.id}`;
             return (
-              <Card key={g.id} padding={0}>
+              <Card key={g.id} className="gap-0 py-0">
                 <section aria-labelledby={`group-${g.id}`} className="flex h-full flex-col">
-                  <div className="flex items-start justify-between gap-3 border-b border-border p-5">
+                  <CardHeader className="border-b py-4">
                     <div className="flex min-w-0 gap-3">
-                      <span className="slot w-0 shrink-0 self-stretch rounded-full" style={hueStyle(hueOf(course?.color))} aria-hidden />
+                      <span className={cn('w-1 shrink-0 self-stretch rounded-full', hue(course?.color).bar)} aria-hidden />
                       <div className="min-w-0">
-                        <Heading level={2} id={`group-${g.id}`}>{g.name}</Heading>
-                        <p className="text-sm text-secondary">{course?.title}</p>
+                        <CardTitle className="text-base"><h2 id={`group-${g.id}`}>{g.name}</h2></CardTitle>
+                        <CardDescription>{course?.title}</CardDescription>
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-0.5">
-                      <IconButton variant="ghost" size="sm" label={`Tahrirlash: ${g.name}`} icon={<Icon icon={Pencil} />} onClick={() => openDialog(g)} />
-                      <IconButton
+                    <CardAction className="flex gap-0.5">
+                      <Button variant="ghost" size="icon-sm" aria-label={`Tahrirlash: ${g.name}`} onClick={() => openDialog(g)}>
+                        <Pencil />
+                      </Button>
+                      <Button
                         variant="ghost"
-                        size="sm"
-                        label={`Oʻchirish: ${g.name}`}
-                        icon={<Icon icon={Trash2} />}
+                        size="icon-sm"
+                        aria-label={`Oʻchirish: ${g.name}`}
                         onClick={async () => {
                           const ok = await confirm.ask({
                             title: `${g.name} guruhini oʻchirasizmi?`,
@@ -259,70 +244,77 @@ export function GroupsTab() {
                           });
                           if (ok) run(() => api.groups.remove(g.id), 'Guruh oʻchirildi');
                         }}
-                      />
-                    </div>
-                  </div>
+                      >
+                        <Trash2 />
+                      </Button>
+                    </CardAction>
+                  </CardHeader>
 
-                  <dl className="grid grid-cols-[1fr_auto_auto] gap-x-5 border-b border-border bg-muted px-5 py-3 text-sm">
-                    <div><dt className="text-secondary">Ustoz</dt><dd className="font-medium text-primary">{g.teacher}</dd></div>
-                    <div><dt className="text-secondary">Kunlari</dt><dd className="font-medium text-primary">{daysLabel(g.schedule.days)}</dd></div>
-                    <div><dt className="text-secondary">Vaqti</dt><dd className="font-medium text-primary tabular-nums">{g.schedule.time}</dd></div>
+                  <dl className="grid grid-cols-[1fr_auto_auto] gap-x-5 border-b bg-muted/40 px-6 py-3 text-sm">
+                    <div><dt className="text-xs text-muted-foreground">Ustoz</dt><dd className="font-medium">{g.teacher}</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">Kunlari</dt><dd className="font-medium">{daysLabel(g.schedule.days)}</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">Vaqti</dt><dd className="font-medium tabular-nums">{g.schedule.time}</dd></div>
                   </dl>
 
-                  <div className="flex items-baseline justify-between px-5 pt-4">
-                    <Heading level={3}>Oʻquvchilar</Heading>
-                    <span className="text-sm text-secondary tabular-nums">{g.studentIds.length} nafar</span>
-                  </div>
-                  {g.studentIds.length === 0 ? (
-                    <p className="flex-1 px-5 py-3 text-sm text-secondary">Guruhda hali oʻquvchi yoʻq. Quyidan qoʻshing.</p>
-                  ) : (
-                    <ol className="max-h-64 flex-1 divide-y divide-border overflow-y-auto px-5 py-1">
-                      {g.studentIds.map((sid, i) => (
-                        <li key={sid} className="flex items-center gap-3 py-0.5">
-                          <span className="w-5 text-right text-sm text-secondary tabular-nums">{i + 1}</span>
-                          <span className="flex-1 text-sm text-primary">{lookup.studentName(sid)}</span>
-                          <IconButton
-                            variant="ghost"
-                            size="sm"
-                            label={`Guruhdan chiqarish: ${lookup.studentName(sid)}`}
-                            icon={<Icon icon={X} size="sm" />}
-                            onClick={async () => {
-                              const ok = await confirm.ask({
-                                title: 'Guruhdan chiqarasizmi?',
-                                description: `${lookup.studentName(sid)} ${g.name} guruhidan chiqariladi.`,
-                                actionLabel: 'Ha, chiqarish',
-                              });
-                              if (ok) run(() => api.groups.removeStudent(g.id, sid), 'Oʻquvchi guruhdan chiqarildi');
-                            }}
-                          />
-                        </li>
-                      ))}
-                    </ol>
-                  )}
+                  <CardContent className="flex-1 py-4">
+                    <div className="flex items-baseline justify-between">
+                      <h3 className="text-sm font-medium">Oʻquvchilar</h3>
+                      <span className="text-sm text-muted-foreground tabular-nums">{g.studentIds.length} nafar</span>
+                    </div>
+                    {g.studentIds.length === 0 ? (
+                      <p className="mt-2 text-sm text-muted-foreground">Guruhda hali oʻquvchi yoʻq. Quyidan qoʻshing.</p>
+                    ) : (
+                      <ol className="mt-1 max-h-64 divide-y overflow-y-auto">
+                        {g.studentIds.map((sid, i) => (
+                          <li key={sid} className="flex items-center gap-3 py-0.5">
+                            <span className="w-5 text-right text-sm text-muted-foreground tabular-nums">{i + 1}</span>
+                            <span className="flex-1 text-sm">{lookup.studentName(sid)}</span>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Guruhdan chiqarish: ${lookup.studentName(sid)}`}
+                              onClick={async () => {
+                                const ok = await confirm.ask({
+                                  title: 'Guruhdan chiqarasizmi?',
+                                  description: `${lookup.studentName(sid)} ${g.name} guruhidan chiqariladi.`,
+                                  actionLabel: 'Ha, chiqarish',
+                                });
+                                if (ok) run(() => api.groups.removeStudent(g.id, sid), 'Oʻquvchi guruhdan chiqarildi');
+                              }}
+                            >
+                              <X />
+                            </Button>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </CardContent>
 
-                  <div className="mt-auto flex items-end gap-2 border-t border-border p-5">
-                    <div className="min-w-0 flex-1">
-                      <Selector
-                        label="Guruhga oʻquvchi qoʻshish"
-                        hasSearch
-                        isDisabled={!candidates.length}
+                  <CardFooter className="items-end gap-2 border-t py-4">
+                    <Field className="min-w-0 flex-1 gap-1.5">
+                      <FieldLabel htmlFor={addId} className="text-xs text-muted-foreground">Guruhga oʻquvchi qoʻshish</FieldLabel>
+                      <SimpleSelect
+                        id={addId}
+                        disabled={!candidates.length}
                         placeholder={candidates.length ? 'Oʻquvchini tanlang' : 'Barcha oʻquvchilar shu guruhda'}
-                        value={toAdd[g.id] || undefined}
+                        value={toAdd[g.id] ?? ''}
                         onChange={(v) => setToAdd({ ...toAdd, [g.id]: v })}
                         options={candidates.map((s) => ({ value: s.id, label: s.fullName }))}
                       />
-                    </div>
+                    </Field>
                     <Button
-                      label="Qoʻshish"
-                      isDisabled={!toAdd[g.id]}
+                      variant="secondary"
+                      disabled={!toAdd[g.id]}
                       onClick={() => {
                         const sid = toAdd[g.id];
                         if (!sid) return;
                         setToAdd({ ...toAdd, [g.id]: '' });
                         run(() => api.groups.addStudent(g.id, sid), 'Oʻquvchi guruhga qoʻshildi');
                       }}
-                    />
-                  </div>
+                    >
+                      Qoʻshish
+                    </Button>
+                  </CardFooter>
                 </section>
               </Card>
             );

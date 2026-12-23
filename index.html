@@ -4,11 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Digital Dream oʻquv markazi</title>
-  <meta name="claude:search" content="Oʻquv markazi (kursxona) uchun veb-sayt: foydalanuvchi paneli va admin paneli. Tashrif buyuruvchi kurslar roʻyxatini va haftalik dars jadvalini koʻradi, kursga ariza qoldiradi va kabinetda davomat va toʻlovlarini kuzatadi. Admin guruhlar, oʻquvchilar, davomat va toʻlovlarni boshqaradi va oylik tushum diagrammasini koʻradi. Meta Astryx dizayn tizimida (Neutral mavzu, Figtree shrifti) qurilgan; tungi rejim va mobil koʻrinish bor.">
+  <meta name="claude:search" content="Oʻquv markazi (kursxona) uchun veb-sayt: foydalanuvchi paneli va admin paneli. Tashrif buyuruvchi kurslar roʻyxatini va haftalik dars jadvalini koʻradi, kursga ariza qoldiradi va kabinetda davomat va toʻlovlarini kuzatadi. Admin guruhlar, oʻquvchilar, davomat va toʻlovlarni boshqaradi va oylik tushum diagrammasini koʻradi. shadcn/ui komponentlarida (Radix, Tailwind, Inter shrifti) qurilgan; tungi rejim va mobil koʻrinish bor.">
+  <link rel="icon" type="image/png" sizes="48x48" href="/logo-48.png">
+  <link rel="apple-touch-icon" href="/logo-180.png">
+  <meta property="og:image" content="/logo.jpg">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
-  <!-- Tanlangan rejim sahifa chizilishidan oldin qoʻllanadi (Astryx reset.css data-theme ga qarab color-scheme ni oʻrnatadi) -->
-  <script>try{var m=localStorage.getItem('kursxona.theme');if(m==='dark'||m==='light')document.documentElement.setAttribute('data-theme',m)}catch(e){}</script>
+  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+  <!-- Tanlangan rejim sahifa chizilishidan oldin qoʻllanadi (shadcn/ui: <html class="dark">), oq miltillash boʻlmasligi uchun -->
+  <script>try{var m=localStorage.getItem('kursxona.theme');var d=m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'}}catch(e){}</script>
 </head>
 <body>
   <div id="root"></div>
