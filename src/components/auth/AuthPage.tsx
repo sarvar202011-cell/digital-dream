@@ -14,6 +14,7 @@ import { api } from '../../services/api';
 import type { AuthSession, Role } from '../../types';
 import { errorMessage } from '../../utils/format';
 import { fieldAria, FormError, FormField, SimpleSelect } from '../common';
+import { AuthIllustration } from './AuthIllustration';
 import { t } from '@/i18n';
 
 interface Props {
@@ -84,6 +85,8 @@ export function AuthPage({ navigate, redirectTo, forRole }: Props) {
               ? t('Guruhlar, davomat va toʻlovlarni boshqarish uchun administrator hisobi bilan kiring.')
               : t('Yozilgan kurslaringiz, davomatingiz va keyingi toʻlov sanasi shu yerda.')}
           </p>
+          {/* Telefonda forma yuqorida qolishi uchun rasm faqat keng ekranda */}
+          <AuthIllustration staff={staff} className="mt-10 hidden max-w-[30rem] lg:block" />
         </div>
 
         <Card className="shadow-sm">
