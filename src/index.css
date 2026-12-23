@@ -1,13 +1,14 @@
 @import "tailwindcss";
 
-/* Loyiha ranglari va shriftlari (Tailwind v4 theme) */
-@theme {
+/* =====================================================================
+   BREND SOZLAMALARI — ranglar va shriftlarni shu yerda almashtiring.
+   Markaz nomi, telefon va boshqa matnlar: src/config/site.ts
+   ===================================================================== */
+@theme static {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Spectral", Georgia, serif;
+  --font-display: "Manrope", "Inter", ui-sans-serif, sans-serif;
 
-  --color-ink: #14110f;
-  --color-sun: #ffcf3a;
-
+  /* Asosiy brend rangi (koʻk) */
   --color-brand-50: #eef0ff;
   --color-brand-100: #dfe2ff;
   --color-brand-200: #c2c7ff;
@@ -17,19 +18,93 @@
   --color-brand-700: #1722ad;
   --color-brand-800: #141c87;
   --color-brand-900: #10165f;
+
+  /* Urgʻu rangi (sariq — qalam/marker) */
+  --color-sun: #ffcf3a;
+
+  /* Semantik ranglar (tungi rejimda pastda qayta belgilanadi) */
+  --color-ink: #14110f;      /* asosiy matn */
+  --color-night: #0f1226;    /* har doim toʻq fon (footer, toast) */
+  --color-page: #ffffff;     /* sahifa foni */
+  --color-card: #ffffff;     /* karta / panel foni */
+  --color-hero: #1d2bd8;     /* bosh sahifa yuqori qismi */
+  --color-chart: #1d2bd8;    /* diagramma rangi */
 }
 
 :root {
   color-scheme: light;
 }
 
+/* ---------- TUNGI REJIM ----------
+   Tailwind v4 ranglari CSS oʻzgaruvchilari boʻlgani uchun, .dark klassida
+   ularni qayta belgilash kifoya — komponentlarda dark: yozish shart emas. */
+.dark {
+  color-scheme: dark;
+
+  --color-ink: #eef0fa;
+  --color-page: #0b0d1a;
+  --color-card: #141729;
+  --color-hero: #161d6e;
+  --color-chart: #8b94ff;
+
+  --color-slate-50: #171b30;
+  --color-slate-100: #1e233b;
+  --color-slate-200: #2a3050;
+  --color-slate-300: #3a4166;
+  --color-slate-400: #6b7399;
+  --color-slate-500: #959dc0;
+  --color-slate-600: #b0b6d4;
+  --color-slate-700: #c8cde4;
+  --color-slate-800: #dfe2f2;
+  --color-slate-900: #eef0fa;
+
+  --color-brand-50: #1b2050;
+  --color-brand-200: #313a80;
+  --color-brand-700: #a3abff;
+  --color-brand-800: #c6caff;
+
+  --color-emerald-50: #0f2a22;
+  --color-emerald-100: #134034;
+  --color-emerald-200: #1d5a47;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+
+  --color-red-50: #2e1418;
+  --color-red-100: #4a1c22;
+  --color-red-200: #6b2730;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+
+  --color-amber-50: #2d2310;
+  --color-amber-100: #44340f;
+  --color-amber-200: #5e4813;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+}
+
 body {
   margin: 0;
-  background: #fff;
+  background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+}
+
+/* Daftar katakchasi naqshi (hero foni uchun) */
+.bg-notebook {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Gorizontal aylantiriladigan qatorlar (mobil menyu, segmentlar) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -38,5 +113,6 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

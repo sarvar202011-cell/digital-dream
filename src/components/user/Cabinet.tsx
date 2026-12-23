@@ -133,27 +133,20 @@ export function Cabinet({ studentId, navigate }: Props) {
         <section>
           <h2 className="text-2xl font-semibold">Toʻlovlar</h2>
           {sortedPayments.length ? (
-            <Card className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-[15px]">
-                <thead className="text-[13px] text-slate-500">
-                  <tr className="border-b border-slate-200">
-                    <th className="px-4 py-3 font-medium">Summa</th>
-                    <th className="px-4 py-3 font-medium">Toʻlangan</th>
-                    <th className="px-4 py-3 font-medium">Keyingi</th>
-                    <th className="px-4 py-3 font-medium">Holat</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {sortedPayments.map((p) => (
-                    <tr key={p.id}>
-                      <td className="px-4 py-3 font-medium whitespace-nowrap">{money(p.amount)}</td>
-                      <td className="px-4 py-3 whitespace-nowrap">{formatDate(p.paidDate)}</td>
-                      <td className="px-4 py-3 whitespace-nowrap">{formatDate(p.nextPaymentDate)}</td>
-                      <td className="px-4 py-3"><PaymentBadge status={p.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <Card className="mt-4 overflow-hidden">
+              <ul className="divide-y divide-slate-100">
+                {sortedPayments.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3">
+                    <div>
+                      <p className="font-semibold tabular-nums">{money(p.amount)}</p>
+                      <p className="text-sm text-slate-500">
+                        {p.paidDate ? `Toʻlangan: ${formatDate(p.paidDate)} · keyingi: ${formatDate(p.nextPaymentDate)}` : `Muddat: ${formatDate(p.nextPaymentDate)}`}
+                      </p>
+                    </div>
+                    <PaymentBadge status={p.status} />
+                  </li>
+                ))}
+              </ul>
             </Card>
           ) : (
             <div className="mt-4"><Empty>Toʻlovlar hali yoʻq.</Empty></div>

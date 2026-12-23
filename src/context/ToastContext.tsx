@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role="status"
             className={cn(
               'pointer-events-auto max-w-md rounded-xl px-5 py-3 text-sm font-medium text-white shadow-lg',
-              toast.kind === 'success' ? 'bg-ink' : 'bg-red-600',
+              toast.kind === 'success' ? 'bg-night' : 'bg-red-600',
             )}
           >
             {toast.message}

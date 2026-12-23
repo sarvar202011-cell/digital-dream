@@ -87,7 +87,7 @@ export function ApplicationsTab() {
                   <ApplicationBadge status={a.status} />
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-3 text-[15px]">
-                  <div><dt className="text-sm text-slate-500">Kurs</dt><dd className="font-medium" style={{ color: course?.color }}>{course?.title ?? '—'}</dd></div>
+                  <div><dt className="text-sm text-slate-500">Kurs</dt><dd className="flex items-center gap-2 font-medium"><span className="size-2 shrink-0 rounded-full" style={{ background: course?.color }} aria-hidden />{course?.title ?? '—'}</dd></div>
                   <div><dt className="text-sm text-slate-500">Sana</dt><dd className="font-medium">{formatDate(a.createdAt)}</dd></div>
                   {a.comment && <div className="col-span-2"><dt className="text-sm text-slate-500">Izoh</dt><dd>{a.comment}</dd></div>}
                 </dl>

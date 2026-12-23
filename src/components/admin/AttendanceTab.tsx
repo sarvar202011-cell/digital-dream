@@ -11,7 +11,7 @@ import { useAdminData } from './useAdminData';
 const OPTIONS: Array<{ value: AttendanceStatus; label: string; activeCls: string }> = [
   { value: 'keldi', label: 'Keldi', activeCls: 'bg-emerald-600 text-white shadow-sm' },
   { value: 'kelmadi', label: 'Kelmadi', activeCls: 'bg-red-600 text-white shadow-sm' },
-  { value: 'sababli', label: 'Sababli', activeCls: 'bg-amber-400 text-ink shadow-sm' },
+  { value: 'sababli', label: 'Sababli', activeCls: 'bg-amber-400 text-night shadow-sm' },
 ];
 
 const CELL: Record<AttendanceStatus, { sym: string; cls: string }> = {
@@ -178,7 +178,7 @@ export function AttendanceTab() {
                 const came = vals.filter((v) => v === 'keldi').length;
                 return (
                   <tr key={sid}>
-                    <td className="sticky left-0 bg-white px-4 py-2 font-medium whitespace-nowrap">{lookup.studentName(sid)}</td>
+                    <td className="sticky left-0 bg-card px-4 py-2 font-medium whitespace-nowrap">{lookup.studentName(sid)}</td>
                     {vals.map((v, i) => (
                       <td key={history.dates[i]} className="px-2 py-2 text-center">
                         {v ? (

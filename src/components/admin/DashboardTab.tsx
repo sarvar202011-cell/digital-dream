@@ -18,7 +18,7 @@ function StatCard({ label, value, note, tone = 'plain' }: { label: string; value
         'rounded-2xl p-5',
         tone === 'brand' && 'bg-brand-600 text-white',
         tone === 'alert' && 'border border-red-200 bg-red-50',
-        tone === 'plain' && 'border border-slate-200 bg-white',
+        tone === 'plain' && 'border border-slate-200 bg-card',
       )}
     >
       <p className={cn('text-sm', tone === 'brand' ? 'text-brand-100' : 'text-slate-500')}>{label}</p>
@@ -165,7 +165,7 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
                 const c = admin.lookup.course(g.courseId);
                 return (
                   <li key={g.id} className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
-                    <span className="font-display text-xl font-bold" style={{ color: c?.color }}>{g.schedule.time}</span>
+                    <span className="rounded-lg px-2 py-1 font-display text-lg font-bold text-white tabular-nums" style={{ background: c?.color }}>{g.schedule.time}</span>
                     <div className="min-w-0">
                       <p className="font-medium">{g.name} · {c?.title}</p>
                       <p className="text-sm text-slate-500">{g.teacher} · {g.studentIds.length} oʻquvchi</p>

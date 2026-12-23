@@ -12,11 +12,11 @@ import { APPLICATION_LABEL, ATTENDANCE_LABEL, cn, PAYMENT_STATUS_LABEL } from '.
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'sun';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700',
-  secondary: 'bg-white text-ink ring-1 ring-inset ring-slate-300 hover:bg-slate-50',
+  primary: 'bg-brand-600 text-white shadow-sm shadow-brand-600/25 hover:bg-brand-500',
+  secondary: 'bg-card text-ink ring-1 ring-inset ring-slate-300 hover:bg-slate-50',
   ghost: 'text-brand-700 hover:bg-brand-50',
   danger: 'text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50',
-  sun: 'bg-sun text-ink hover:brightness-95',
+  sun: 'bg-sun text-night hover:brightness-95',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -48,7 +48,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
 
 /* ---------- Forma maydonlari ---------- */
 export const inputCls =
-  'w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base text-ink placeholder:text-slate-400 ' +
+  'w-full min-h-11 rounded-xl border border-slate-300 bg-card px-3 text-base text-ink placeholder:text-slate-400 ' +
   'focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/20 disabled:bg-slate-100';
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
@@ -63,7 +63,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
 
 /* ---------- Karta va sarlavha ---------- */
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('rounded-2xl border border-slate-200 bg-white', className)}>{children}</div>;
+  return <div className={cn('rounded-2xl border border-slate-200 bg-card', className)}>{children}</div>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
@@ -152,7 +152,7 @@ export function Modal({ open, title, onClose, children, wide }: {
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -161,11 +161,11 @@ export function Modal({ open, title, onClose, children, wide }: {
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl',
+          'max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-card shadow-xl sm:rounded-2xl',
           wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
         )}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-slate-200 bg-card px-5 py-4">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button
             type="button"
@@ -197,7 +197,7 @@ export function useConfirm() {
       <p className="text-slate-700">{state?.text}</p>
       <div className="mt-6 flex justify-end gap-2">
         <Button variant="secondary" onClick={() => close(false)}>Bekor qilish</Button>
-        <Button className="bg-red-600 text-white hover:bg-red-700" onClick={() => close(true)}>Ha, davom etish</Button>
+        <Button className="bg-red-600 text-white hover:bg-red-500" onClick={() => close(true)}>Ha, davom etish</Button>
       </div>
     </Modal>
   );
@@ -209,7 +209,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   value: T | null; options: Array<{ value: T; label: string; activeCls?: string }>; onChange: (v: T) => void; label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-xl bg-slate-100 p-1">
+    <div role="group" aria-label={label} className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -217,8 +217,8 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'min-h-9 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-brand-500',
-            value === o.value ? (o.activeCls ?? 'bg-white text-ink shadow-sm') : 'text-slate-600 hover:text-ink',
+            'min-h-9 shrink-0 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-brand-500',
+            value === o.value ? (o.activeCls ?? 'bg-card text-ink shadow-sm') : 'text-slate-600 hover:text-ink',
           )}
         >
           {o.label}

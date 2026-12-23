@@ -200,7 +200,44 @@ export function PaymentsTab() {
       {list.length === 0 ? (
         <Empty>Toʻlov topilmadi.</Empty>
       ) : (
-        <Card className="overflow-x-auto">
+        <Card className="overflow-hidden">
+          {/* Telefonda: kartochkalar */}
+          <ul className="divide-y divide-slate-100 lg:hidden">
+            {list.slice(0, limit).map((p) => (
+              <li key={p.id} className={cn('p-4', p.status === 'kechikkan' && 'bg-red-50/50')}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{lookup.studentName(p.studentId)}</p>
+                    <p className="text-sm text-slate-500">{lookup.groupName(p.groupId)}</p>
+                  </div>
+                  <PaymentBadge status={p.status} />
+                </div>
+                <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                  <div><dt className="text-slate-500">Summa</dt><dd className="font-semibold tabular-nums">{money(p.amount).replace(' soʻm', '')}</dd></div>
+                  <div><dt className="text-slate-500">Toʻlangan</dt><dd className="font-medium">{formatDate(p.paidDate)}</dd></div>
+                  <div><dt className="text-slate-500">{p.status === 'tolangan' ? 'Keyingi' : 'Muddat'}</dt><dd className="font-medium">{formatDate(p.nextPaymentDate)}</dd></div>
+                </dl>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {p.status !== 'tolangan' && (
+                    <Button size="sm" onClick={() => run(() => api.payments.markPaid(p.id), 'Toʻlov qabul qilindi')}>Toʻlandi</Button>
+                  )}
+                  <Button size="sm" variant="secondary" onClick={() => setEditing(p)}>Tahrirlash</Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={async () => {
+                      if (await confirm.ask('Bu toʻlov yozuvi oʻchirilsinmi?')) run(() => api.payments.remove(p.id), 'Toʻlov oʻchirildi');
+                    }}
+                  >
+                    Oʻchirish
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {/* Katta ekranda: jadval */}
+          <div className="hidden overflow-x-auto lg:block">
           <table className="w-full min-w-[860px] text-left text-[15px]">
             <thead className="bg-slate-50 text-[13px] text-slate-500">
               <tr>
@@ -227,7 +264,7 @@ export function PaymentsTab() {
                       <select
                         id={`status-${p.id}`}
                         aria-label="Holatni oʻzgartirish"
-                        className="min-h-9 rounded-lg border border-slate-200 bg-white px-1 text-sm"
+                        className="min-h-9 rounded-lg border border-slate-200 bg-card px-1 text-sm"
                         value={p.status}
                         onChange={(e) => run(() => api.payments.update(p.id, { status: e.target.value as PaymentStatus }), 'Holat yangilandi')}
                       >
@@ -258,6 +295,7 @@ export function PaymentsTab() {
               ))}
             </tbody>
           </table>
+          </div>
           {list.length > limit && (
             <div className="border-t border-slate-100 p-4 text-center">
               <Button variant="secondary" onClick={() => setLimit((l) => l + 40)}>Yana koʻrsatish ({list.length - limit})</Button>

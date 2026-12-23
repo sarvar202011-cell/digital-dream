@@ -36,7 +36,7 @@ export function CourseDetail({ course, groups, onClose, onEnroll }: Props) {
           <ol className="mt-3 grid gap-2 sm:grid-cols-2">
             {course.topics.map((t, i) => (
               <li key={t} className="flex gap-3 rounded-xl border border-slate-200 px-3 py-2.5 text-[15px]">
-                <span className="font-semibold" style={{ color: course.color }}>{i + 1}</span>
+                <span className="grid size-6 shrink-0 place-items-center rounded-full text-[13px] font-bold text-white" style={{ background: course.color }}>{i + 1}</span>
                 {t}
               </li>
             ))}

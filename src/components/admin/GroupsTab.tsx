@@ -74,7 +74,7 @@ function GroupForm({ courses, initial, onSaved, onCancel }: {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleDay(d.value)}
-                className={cn('min-h-11 min-w-12 rounded-xl px-3 font-semibold ring-1 ring-inset', on ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white text-slate-700 ring-slate-300')}
+                className={cn('min-h-11 min-w-12 rounded-xl px-3 font-semibold ring-1 ring-inset', on ? 'bg-brand-600 text-white ring-brand-600' : 'bg-card text-slate-700 ring-slate-300')}
                 title={d.long}
               >
                 {d.short}

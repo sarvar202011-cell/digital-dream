@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { cssVar, useTheme } from '../../context/ThemeContext';
 import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
@@ -12,15 +13,13 @@ import { Card, ErrorBox, Loading, Segmented } from '../ui';
 type ChartType = 'bar' | 'line';
 type Range = '6' | '12';
 
-const BRAND = '#1d2bd8';
-const GRID = '#e2e8f0';
 
 /** Diagramma ustiga sichqoncha olib borilganda chiqadigan oyna. */
 function ChartTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: RevenuePoint }> }) {
   const p = payload?.[0]?.payload;
   if (!active || !p) return null;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-lg">
+    <div className="rounded-xl border border-slate-200 bg-card px-4 py-3 text-sm shadow-lg">
       <p className="font-semibold">{monthLabel(p.month)}</p>
       <p className="mt-1">{money(p.total)}</p>
       <p className="text-slate-500">{p.count} ta toʻlov</p>
@@ -33,6 +32,20 @@ export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
   const [type, setType] = useState<ChartType>('bar');
   const [range, setRange] = useState<Range>('12');
   const { data, loading, error, reload } = useApi(() => api.stats.revenue(Number(range)), [range, refreshKey]);
+  const { resolved } = useTheme();
+
+  // Diagramma ranglari CSS mavzusidan olinadi (kunduzgi/tungi rejimda avtomatik oʻzgaradi)
+  const colors = useMemo(
+    () => ({
+      brand: cssVar('--color-chart', '#1d2bd8'),
+      grid: cssVar('--color-slate-200', '#e2e8f0'),
+      tick: cssVar('--color-slate-500', '#64748b'),
+      cursor: cssVar('--color-brand-50', '#eef0ff'),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [resolved],
+  );
+  const BRAND = colors.brand;
 
   const points = data ?? [];
   const total = points.reduce((s, p) => s + p.total, 0);
@@ -43,10 +56,10 @@ export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
 
   const axes = (
     <>
-      <CartesianGrid stroke={GRID} vertical={false} />
-      <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#64748b', fontSize: 13 }} interval="preserveStartEnd" />
-      <YAxis tickFormatter={(v: number) => compactMoney(v)} tickLine={false} axisLine={false} width={64} tick={{ fill: '#64748b', fontSize: 13 }} />
-      <Tooltip content={<ChartTooltip />} cursor={{ fill: '#eef0ff' }} />
+      <CartesianGrid stroke={colors.grid} vertical={false} />
+      <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: colors.tick, fontSize: 12 }} interval="preserveStartEnd" />
+      <YAxis tickFormatter={(v: number) => compactMoney(v)} tickLine={false} axisLine={false} width={64} tick={{ fill: colors.tick, fontSize: 12 }} />
+      <Tooltip content={<ChartTooltip />} cursor={{ fill: colors.cursor }} />
     </>
   );
 

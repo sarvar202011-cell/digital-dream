@@ -30,7 +30,7 @@ export function AdminPanel({ route, navigate }: Props) {
     <div className="mx-auto grid max-w-[1400px] lg:grid-cols-[240px_minmax(0,1fr)]">
       <nav
         aria-label="Admin boʻlimlari"
-        className="sticky top-[65px] z-30 flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 lg:top-[73px] lg:h-[calc(100vh-73px)] lg:flex-col lg:border-r lg:border-b-0 lg:px-4 lg:py-6"
+        className="no-scrollbar flex gap-1 overflow-x-auto lg:sticky lg:z-30 border-b border-slate-200 bg-card px-3 py-2 lg:top-[61px] lg:h-[calc(100vh-61px)] lg:flex-col lg:border-r lg:border-b-0 lg:px-4 lg:py-6"
       >
         {NAV.map((n) => (
           <a
