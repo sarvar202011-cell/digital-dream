@@ -94,6 +94,8 @@ export interface Application {
   fullName: string;
   phone: string;
   courseId: string;
+  /** Ixtiyoriy: ariza qabul qilinsa va toʻlov muddati oʻtsa, shu manzilga xat yuboriladi. */
+  email?: string;
   comment?: string;
   userId?: string;
   createdAt: ISODate;
@@ -149,6 +151,11 @@ export interface AcceptApplicationResult {
   student: User;
   /** true — shu qabulda yangi kabinet ochildi (login va parolni oʻquvchiga berish kerak). */
   created: boolean;
+  /**
+   * Oʻquvchiga "ariza qabul qilindi" xati: sent — yuborildi, no-email — email berilmagan,
+   * failed — yuborib boʻlmadi. Pochta ulanmagan rejimda (mock) qaytmaydi.
+   */
+  emailNotice?: 'sent' | 'no-email' | 'failed';
 }
 
 export type GroupPayload = Pick<Group, 'name' | 'courseId' | 'teacher' | 'schedule'>;
@@ -159,6 +166,7 @@ export interface ApplicationPayload {
   fullName: string;
   phone: string;
   courseId: string;
+  email?: string;
   comment?: string;
   userId?: string;
 }

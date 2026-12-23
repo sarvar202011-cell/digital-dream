@@ -52,6 +52,11 @@ export function ensureEmail(value: unknown): string {
   return s;
 }
 
+/** Boʻsh boʻlsa undefined, aks holda tekshirilgan email. */
+export function optionalEmail(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? ensureEmail(value) : undefined;
+}
+
 /** Muddati oʻtgan "kutilmoqda" toʻlov "kechikkan" sifatida qaytariladi. */
 export function withStatus(p: Payment): Payment {
   if (p.status === 'kutilmoqda' && p.nextPaymentDate < today()) return { ...p, status: 'kechikkan' };

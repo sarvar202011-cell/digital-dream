@@ -20,22 +20,25 @@ interface Props {
   navigate: (r: Route) => void;
 }
 
-type FormKey = 'fullName' | 'phone' | 'courseId' | 'comment';
-const EMPTY: Record<FormKey, string> = { fullName: '', phone: '', courseId: '', comment: '' };
-const ORDER: FormKey[] = ['fullName', 'phone', 'courseId'];
+type FormKey = 'fullName' | 'phone' | 'email' | 'courseId' | 'comment';
+const EMPTY: Record<FormKey, string> = { fullName: '', phone: '', email: '', courseId: '', comment: '' };
+const ORDER: FormKey[] = ['fullName', 'phone', 'email', 'courseId'];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** Maydon oʻramidagi birinchi boshqariladigan elementga fokus beradi. */
 const focusField = (root: HTMLElement | null, key: string) =>
   root?.querySelector<HTMLElement>(`[data-field="${key}"] :is(input, textarea, button)`)?.focus();
 
 /**
- * Kursga yozilish arizasi: ism-familiya, telefon, kurs, izoh.
+ * Kursga yozilish arizasi: ism-familiya, telefon, email (ixtiyoriy), kurs, izoh.
  * Kabinetni oʻquvchi oʻzi ochmaydi: administrator arizani qabul qilgach, login va parol beradi.
  */
 export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
   const { session } = useAuth();
   const student = session?.user.role === 'student' ? session.user : null;
-  const [form, setForm] = useState({ ...EMPTY, fullName: student?.fullName ?? '', phone: student?.phone ?? '', courseId: initialCourseId });
+  const [form, setForm] = useState({
+    ...EMPTY, fullName: student?.fullName ?? '', phone: student?.phone ?? '', email: student?.email ?? '', courseId: initialCourseId,
+  });
   const [errors, setErrors] = useState<Partial<Record<FormKey, string>>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,6 +69,7 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
     const e: Partial<Record<FormKey, string>> = {};
     if (form.fullName.trim().length < 3) e.fullName = t('Ism va familiyani toʻliq yozing.');
     if (phoneKey(form.phone).length !== 9) e.phone = t('Raqamni +998 90 123 45 67 koʻrinishida yozing.');
+    if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) e.email = t('Emailni ism@gmail.com koʻrinishida yozing yoki boʻsh qoldiring.');
     if (!form.courseId) e.courseId = t('Roʻyxatdan kursni tanlang.');
     setErrors(e);
     const first = ORDER.find((k) => e[k]);
@@ -79,7 +83,7 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
     setBusy(true);
     setServerError(null);
     try {
-      await api.applications.create({ ...form, userId: student?.id });
+      await api.applications.create({ ...form, email: form.email.trim() || undefined, userId: student?.id });
       setDone(true);
     } catch (error) {
       setServerError(errorMessage(error));
@@ -119,7 +123,7 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
               variant="outline"
               onClick={() => {
                 setDone(false);
-                setForm({ ...EMPTY, fullName: student.fullName, phone: student.phone });
+                setForm({ ...EMPTY, fullName: student.fullName, phone: student.phone, email: form.email });
               }}
             >
               {t('Yana bir kursga yozilish')}
@@ -136,7 +140,7 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
       <div>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('Kursga yozilish')}</h1>
         <p className="mt-3 max-w-[36rem] text-lg text-muted-foreground">
-          {t('Toʻrtta maydon. Administrator qoʻngʻiroq qilib, guruh va birinchi dars kunini kelishib oladi.')}
+          {t('Administrator qoʻngʻiroq qilib, guruh va birinchi dars kunini kelishib oladi.')}
         </p>
 
         <form ref={formRef} noValidate onSubmit={submit} className="mt-10 flex max-w-[36rem] flex-col gap-5">
@@ -163,6 +167,26 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
                 value={form.phone}
                 onChange={(e) => set('phone', e.target.value)}
                 {...fieldAria('enroll-phone', errors.phone)}
+              />
+            </FormField>
+          </div>
+          <div data-field="email">
+            <FormField
+              id="enroll-email"
+              label={t('Email')}
+              optional
+              error={errors.email}
+              description={t('Ariza qabul qilinganda va toʻlov muddati oʻtganda shu manzilga xat keladi.')}
+            >
+              <Input
+                className="h-10"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                placeholder="ism@gmail.com"
+                value={form.email}
+                onChange={(e) => set('email', e.target.value)}
+                {...fieldAria('enroll-email', errors.email, true)}
               />
             </FormField>
           </div>

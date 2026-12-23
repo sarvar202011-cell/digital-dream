@@ -69,7 +69,9 @@ create table if not exists public.payments (
   paid_date         date,
   next_payment_date date not null,
   status            text not null check (status in ('tolangan', 'kutilmoqda', 'kechikkan')),
-  note              text
+  note              text,
+  -- Qaysi muddat uchun "toʻlov kechikdi" xati yuborilgan (api/cron-overdue.ts)
+  overdue_notified_for date
 );
 
 create table if not exists public.applications (
@@ -77,6 +79,7 @@ create table if not exists public.applications (
   full_name  text not null,
   phone      text not null,
   course_id  text not null references public.courses (id),
+  email      text,
   comment    text,
   user_id    uuid references public.profiles (id) on delete set null,
   created_at date not null default current_date,
@@ -89,6 +92,10 @@ create table if not exists public.student_invites (
   phone_key  text primary key,
   created_at timestamptz not null default now()
 );
+
+-- Avvalgi versiyadan yangilash uchun (jadvallar allaqachon boʻlsa)
+alter table public.applications add column if not exists email text;
+alter table public.payments add column if not exists overdue_notified_for date;
 
 create index if not exists attendance_student_idx on public.attendance (student_id);
 create index if not exists payments_student_idx on public.payments (student_id);

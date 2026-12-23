@@ -21,7 +21,7 @@ import { phoneKey } from '../utils/format';
 import { ApiError, type HttpMethod } from './errors';
 import {
   computeDashboard, computeRevenue, createRouter, ensureEmail, ensurePassword, ensurePhone, fail,
-  normalizeGroup, normalizePayment, paidNow, requireText, withStatus,
+  normalizeGroup, normalizePayment, optionalEmail, paidNow, requireText, withStatus,
 } from './logic';
 
 // Har bir oʻzgaruvchi alohida oʻqiladi: shunda Vite bundlega faqat shularni qoʻyadi
@@ -164,6 +164,7 @@ const toApplication = (r: Row): Application => ({
   fullName: r.full_name,
   phone: r.phone,
   courseId: r.course_id,
+  email: r.email ?? undefined,
   comment: r.comment ?? undefined,
   userId: r.user_id ?? undefined,
   createdAt: r.created_at,
@@ -512,12 +513,13 @@ on('POST', '/applications', async ({ body }) => {
   findCourse(p.courseId);
   const app: Application = {
     id: crypto.randomUUID(), fullName: requireText(p.fullName, 'Ism-familiya'), phone: ensurePhone(p.phone),
-    courseId: p.courseId, comment: p.comment?.trim() || undefined, userId: p.userId, createdAt: today(), status: 'yangi',
+    courseId: p.courseId, email: optionalEmail(p.email), comment: p.comment?.trim() || undefined, userId: p.userId,
+    createdAt: today(), status: 'yangi',
   };
   // Mehmon arizalarni oʻqiy olmaydi, shuning uchun javob qaytarilmaydi (select yoʻq)
   must(
     await sb.from('applications').insert({
-      id: app.id, full_name: app.fullName, phone: app.phone, course_id: app.courseId,
+      id: app.id, full_name: app.fullName, phone: app.phone, course_id: app.courseId, email: app.email ?? null,
       comment: app.comment ?? null, user_id: app.userId ?? null, created_at: app.createdAt, status: app.status,
     }),
   );
@@ -546,15 +548,41 @@ on('POST', '/applications/:id/accept', async ({ params, body }) => {
   const created = !student;
   if (!student) {
     const password = ensurePassword(payload.password?.trim());
-    student = await getProfile(await createStudentAccount({ fullName: app.fullName, phone: app.phone, password }));
+    student = await getProfile(
+      await createStudentAccount({ fullName: app.fullName, phone: app.phone, email: app.email, password }),
+    );
+  } else if (!student.email && app.email) {
+    // Toʻlov eslatmalari ham shu manzilga borishi uchun email profilga yoziladi
+    student = toUser(one(await sb.from('profiles').update({ email: app.email }).eq('id', student.id).select().single()));
   }
 
   await addToGroup(group, student.id);
   const updated = one(
     await sb.from('applications').update({ status: 'qabul_qilindi', user_id: student.id }).eq('id', app.id).select().single(),
   );
-  return { application: toApplication(updated), student, created } satisfies AcceptApplicationResult;
+  const emailNotice = await notifyAccepted(app.id);
+  return { application: toApplication(updated), student, created, emailNotice } satisfies AcceptApplicationResult;
 });
+
+/**
+ * "Ariza qabul qilindi" xatini serverdagi funksiya (api/notify-accept.ts) yuboradi:
+ * pochta paroli brauzerga tushmasligi kerak. Xat yuborilmasa ham qabul bekor qilinmaydi.
+ */
+async function notifyAccepted(applicationId: string): Promise<AcceptApplicationResult['emailNotice']> {
+  try {
+    const token = (await sb.auth.getSession()).data.session?.access_token;
+    const res = await fetch('/api/notify-accept', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
+      body: JSON.stringify({ applicationId }),
+    });
+    const data = (await res.json().catch(() => null)) as { status?: string } | null;
+    if (res.ok && (data?.status === 'sent' || data?.status === 'no-email')) return data.status;
+    return 'failed';
+  } catch {
+    return 'failed';
+  }
+}
 
 on('DELETE', '/applications/:id', async ({ params }) => {
   must(await sb.from('applications').delete().eq('id', params.id));

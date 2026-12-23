@@ -86,6 +86,8 @@ export function ApplicationsTab() {
         password: needsAccount ? accepting.password.trim() : undefined,
       });
       notify(t('{name} {group} guruhiga qabul qilindi', { name: res.student.fullName, group: admin.lookup.groupName(accepting.groupId) }));
+      if (res.emailNotice === 'sent') notify(t('Oʻquvchiga xat yuborildi'));
+      if (res.emailNotice === 'failed') notify(t('Oʻquvchiga xat yuborilmadi. Pochta sozlamalarini tekshiring.'), 'error');
       if (res.created) {
         setCredentials({ fullName: res.student.fullName, phone: formatPhone(res.student.phone), password: accepting.password.trim() });
       }
@@ -138,6 +140,12 @@ export function ApplicationsTab() {
                       </div>
                       <p className="mt-0.5 text-sm tabular-nums">
                         <a href={`tel:+998${phoneKey(a.phone)}`} className="underline-offset-4 hover:underline">{a.phone}</a>
+                        {a.email && (
+                          <>
+                            {', '}
+                            <a href={`mailto:${a.email}`} className="break-all underline-offset-4 hover:underline">{a.email}</a>
+                          </>
+                        )}
                       </p>
                       <p className="mt-1 text-sm text-muted-foreground">
                         {course?.title ?? t('Kurs oʻchirilgan')}, <span className="tabular-nums">{formatDate(a.createdAt)}</span>

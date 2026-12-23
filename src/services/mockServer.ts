@@ -15,7 +15,7 @@ import { phoneKey, uid } from '../utils/format';
 import type { HttpMethod } from './errors';
 import {
   computeDashboard, computeRevenue, createRouter, ensureEmail, ensurePassword, ensurePhone, fail,
-  normalizeGroup, normalizePayment, paidNow, requireText, withStatus,
+  normalizeGroup, normalizePayment, optionalEmail, paidNow, requireText, withStatus,
 } from './logic';
 
 const DB_KEY = 'kursxona.db';
@@ -282,7 +282,8 @@ on('POST', '/applications', ({ body }) => {
   findOr404(db.courses, p.courseId, 'Kurs');
   const app: Application = {
     id: uid('ap'), fullName: requireText(p.fullName, 'Ism-familiya'), phone: ensurePhone(p.phone),
-    courseId: p.courseId, comment: p.comment?.trim() || undefined, userId: p.userId, createdAt: today(), status: 'yangi',
+    courseId: p.courseId, email: optionalEmail(p.email), comment: p.comment?.trim() || undefined, userId: p.userId,
+    createdAt: today(), status: 'yangi',
   };
   db.applications.push(app);
   return app;
@@ -300,7 +301,9 @@ on('POST', '/applications/:id/accept', ({ params, body }) => {
   const existing =
     db.users.find((u) => u.id === app.userId) ?? db.users.find((u) => phoneKey(u.phone) === phoneKey(app.phone));
   const student =
-    existing ?? createStudent({ fullName: app.fullName, phone: app.phone, password: (body as AcceptApplicationPayload).password });
+    existing ??
+    createStudent({ fullName: app.fullName, phone: app.phone, email: app.email, password: (body as AcceptApplicationPayload).password });
+  if (!student.email && app.email) student.email = app.email;
   if (!group.studentIds.includes(student.id)) group.studentIds.push(student.id);
   app.status = 'qabul_qilindi';
   app.userId = student.id;
