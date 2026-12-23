@@ -93,7 +93,6 @@ export const RU: Record<string, string> = {
   'Aloqa': 'Контакты',
   'Sahifalar': 'Страницы',
   'Xodimlar uchun kirish': 'Вход для сотрудников',
-  'Saytdagi kurslar, ismlar va raqamlar namuna sifatida berilgan.': 'Курсы, имена и номера на сайте приведены в качестве примера.',
 
   /* ---------- Holatlar ---------- */
   'Toʻlangan': 'Оплачено',
@@ -138,6 +137,7 @@ export const RU: Record<string, string> = {
   'Kichik guruhlarda, haftalik aniq jadval bilan. Ariza qoldiring, administrator sizga mos guruh va vaqtni taklif qiladi.':
     'В небольших группах, по чёткому недельному расписанию. Оставьте заявку — администратор предложит подходящую группу и время.',
   'Kurslarni koʻrish': 'Смотреть курсы',
+  '{courses} ta yoʻnalish. Darslar dushanbadan shanbagacha.': '{courses} {courses|направление|направления|направлений}. Занятия с понедельника по субботу.',
   '{courses} ta yoʻnalish, {groups} ta guruh. Darslar dushanbadan shanbagacha.':
     '{courses} {courses|направление|направления|направлений}, {groups} {groups|группа|группы|групп}. Занятия с понедельника по субботу.',
   'Haftalik dars jadvali': 'Расписание на неделю',
@@ -246,11 +246,6 @@ export const RU: Record<string, string> = {
 
   /* ---------- Admin: boshqaruv paneli ---------- */
   '{name}: toʻlov qabul qilindi': '{name}: платёж принят',
-  'Namuna maʼlumotlarni tiklaysizmi?': 'Восстановить демо-данные?',
-  'Barcha oʻzgarishlar oʻchadi va namuna maʼlumotlar qayta yaratiladi.': 'Все изменения будут удалены, демо-данные создадутся заново.',
-  'Ha, tiklash': 'Да, восстановить',
-  'Namuna maʼlumotlar tiklandi': 'Демо-данные восстановлены',
-  'Namuna maʼlumotlarni tiklash': 'Восстановить демо-данные',
   '{n} nafari hali guruhsiz': '{n} пока без группы',
   'Hammasi guruhlarda': 'Все в группах',
   'Faol guruhlar': 'Активные группы',
@@ -347,6 +342,10 @@ export const RU: Record<string, string> = {
   'Toʻlov holati': 'Статус оплаты',
   '{n} ta natija': '{n} {n|результат|результата|результатов}',
   'Mos oʻquvchi yoʻq': 'Подходящих учеников нет',
+  'Hali oʻquvchi yoʻq': 'Учеников пока нет',
+  '«Oʻquvchi qoʻshish» tugmasi orqali qoʻshing yoki saytdagi arizani qabul qiling.': 'Добавьте кнопкой «Добавить ученика» или примите заявку с сайта.',
+  'Hali toʻlov yoʻq': 'Платежей пока нет',
+  'Birinchi toʻlovni «Toʻlov qoʻshish» tugmasi orqali kiriting.': 'Внесите первый платёж кнопкой «Добавить платёж».',
   'Qidiruv yoki filtrlarni oʻzgartiring.': 'Измените поиск или фильтры.',
   'Filtrlarni tozalash': 'Сбросить фильтры',
   'Oʻquvchilar roʻyxati': 'Список учеников',

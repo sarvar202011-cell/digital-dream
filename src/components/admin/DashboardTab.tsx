@@ -6,7 +6,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import type { Route } from '../../hooks/useHashRoute';
-import { api, USE_MOCK } from '../../services/api';
+import { api } from '../../services/api';
 import type { WeekDay } from '../../types';
 import { addDays, formatDate, longDate, monthName, toISO, todayDate, weekdayName } from '../../utils/date';
 import { cn, errorMessage, money } from '../../utils/format';
@@ -52,18 +52,6 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
     }
   };
 
-  const resetDemo = async () => {
-    const ok = await confirm.ask({
-      title: t('Namuna maʼlumotlarni tiklaysizmi?'),
-      description: t('Barcha oʻzgarishlar oʻchadi va namuna maʼlumotlar qayta yaratiladi.'),
-      actionLabel: t('Ha, tiklash'),
-    });
-    if (!ok) return;
-    await api.resetDemo();
-    notify(t('Namuna maʼlumotlar tiklandi'));
-    reloadAll();
-  };
-
   if (stats.error) return <ErrorBox message={stats.error} onRetry={stats.reload} />;
   if (!stats.data || !admin.data) return <Loading />;
 
@@ -88,12 +76,11 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
       <PageHeader
         title={t('Boshqaruv paneli')}
         subtitle={longDate(now)}
-        actions={USE_MOCK && <Button variant="outline" size="sm" onClick={resetDemo}>{t('Namuna maʼlumotlarni tiklash')}</Button>}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label={t('Oʻquvchilar')} value={String(s.totalStudents)}>
-          {withoutGroup ? t('{n} nafari hali guruhsiz', { n: withoutGroup }) : t('Hammasi guruhlarda')}
+          {s.totalStudents === 0 ? t('Hali oʻquvchi yoʻq') : withoutGroup ? t('{n} nafari hali guruhsiz', { n: withoutGroup }) : t('Hammasi guruhlarda')}
         </Metric>
         <Metric label={t('Faol guruhlar')} value={String(s.activeGroups)}>
           {t('Bugun {n} ta guruhda dars', { n: todayGroups.length })}

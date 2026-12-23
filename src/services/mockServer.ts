@@ -414,7 +414,3 @@ on('GET', '/stats/revenue', ({ query }) => {
   return points;
 });
 
-/* ----- Demo ----- */
-on('POST', '/demo/reset', () => {
-  db = createSeed();
-});

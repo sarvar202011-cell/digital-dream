@@ -143,7 +143,4 @@ export const api = {
     dashboard: () => request<DashboardStats>('GET', '/stats/dashboard'),
     revenue: (months = 12) => request<RevenuePoint[]>('GET', `/stats/revenue?months=${months}`),
   },
-
-  /** Faqat mock rejim: namuna maʼlumotlarni boshlangʻich holatga qaytarish. */
-  resetDemo: () => request<void>('POST', '/demo/reset'),
 };

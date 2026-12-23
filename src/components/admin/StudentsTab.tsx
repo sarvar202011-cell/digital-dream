@@ -271,8 +271,8 @@ export function StudentsTab() {
 
       {rows.length === 0 ? (
         <Empty
-          title={t('Mos oʻquvchi yoʻq')}
-          description={t('Qidiruv yoki filtrlarni oʻzgartiring.')}
+          title={filtered ? t('Mos oʻquvchi yoʻq') : t('Hali oʻquvchi yoʻq')}
+          description={filtered ? t('Qidiruv yoki filtrlarni oʻzgartiring.') : t('«Oʻquvchi qoʻshish» tugmasi orqali qoʻshing yoki saytdagi arizani qabul qiling.')}
           action={
             filtered && (
               <Button

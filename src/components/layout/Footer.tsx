@@ -1,4 +1,3 @@
-import { Separator } from '@/components/ui/separator';
 import { SITE } from '../../config/site';
 import { t } from '@/i18n';
 
@@ -33,8 +32,6 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <Separator />
-      <p className="px-4 py-5 text-center text-xs text-muted-foreground">{t('Saytdagi kurslar, ismlar va raqamlar namuna sifatida berilgan.')}</p>
     </footer>
   );
 }

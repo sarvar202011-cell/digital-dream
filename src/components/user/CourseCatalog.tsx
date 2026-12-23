@@ -190,7 +190,9 @@ export function CourseCatalog({ courses, groups, onOpen, onEnroll, navigate }: P
               </Button>
             </div>
             <p className="mt-8 text-sm text-muted-foreground">
-              {t('{courses} ta yoʻnalish, {groups} ta guruh. Darslar dushanbadan shanbagacha.', { courses: courses.length, groups: groups.length })}
+              {groups.length
+                ? t('{courses} ta yoʻnalish, {groups} ta guruh. Darslar dushanbadan shanbagacha.', { courses: courses.length, groups: groups.length })
+                : t('{courses} ta yoʻnalish. Darslar dushanbadan shanbagacha.', { courses: courses.length })}
             </p>
           </div>
 

@@ -398,8 +398,8 @@ export function PaymentsTab() {
 
       {list.length === 0 ? (
         <Empty
-          title={t('Mos toʻlov yoʻq')}
-          description={t('Qidiruv yoki filtrlarni oʻzgartiring.')}
+          title={filtered ? t('Mos toʻlov yoʻq') : t('Hali toʻlov yoʻq')}
+          description={filtered ? t('Qidiruv yoki filtrlarni oʻzgartiring.') : t('Birinchi toʻlovni «Toʻlov qoʻshish» tugmasi orqali kiriting.')}
           action={
             filtered && (
               <Button
