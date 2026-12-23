@@ -129,6 +129,8 @@ export const api = {
     list: () => request<User[]>('GET', '/users?role=student'),
     create: (p: NewStudentPayload) => request<User>('POST', '/users', p),
     remove: (id: string) => request<void>('DELETE', `/users/${id}`),
+    /** Oʻquvchiga yangi parol (unutgan boʻlsa); eski sessiyalari yopiladi. */
+    setPassword: (id: string, password: string) => request<void>('PUT', `/users/${id}/password`, { password }),
     cabinet: (id: string) =>
       request<StudentCabinet>('GET', `/students/${id}/cabinet`).then((c) => ({
         ...c,

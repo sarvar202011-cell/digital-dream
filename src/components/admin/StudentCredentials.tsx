@@ -43,12 +43,13 @@ export interface Credentials {
 }
 
 /** Kabinet ochilgach koʻrsatiladigan oyna: login va parolni oʻquvchiga berish uchun. */
-export function CredentialsDialog({ value, onClose }: { value: Credentials | null; onClose: () => void }) {
+export function CredentialsDialog({ value, onClose, title }: { value: Credentials | null; onClose: () => void; title?: string }) {
   const [copied, setCopied] = useState(false);
   // Yopilish animatsiyasi paytida mazmun yoʻqolmasligi uchun oxirgi qiymat saqlanadi
-  const last = useRef<Credentials | null>(null);
-  if (value) last.current = value;
-  const c = value ?? last.current;
+  const last = useRef<{ value: Credentials | null; title?: string }>({ value: null });
+  if (value) last.current = { value, title };
+  const c = value ?? last.current.value;
+  const shownTitle = value ? title : last.current.title;
 
   const text = c ? `${t('Login')}: ${c.phone}\n${t('Parol')}: ${c.password}\n${window.location.origin}/#kabinet` : '';
   const copy = async () => {
@@ -64,7 +65,7 @@ export function CredentialsDialog({ value, onClose }: { value: Credentials | nul
   return (
     <FormDialog
       open={!!value}
-      title={t('Kabinet ochildi')}
+      title={shownTitle ?? t('Kabinet ochildi')}
       subtitle={c?.fullName}
       onClose={onClose}
       footer={

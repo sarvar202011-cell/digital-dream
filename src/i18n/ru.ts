@@ -517,4 +517,11 @@ export const RU: Record<string, string> = {
     'Когда заявку примут, администратор откроет вам личный кабинет и выдаст логин и пароль для входа.',
   'Bu hisob uchun kabinet ochilmagan. Kursga ariza qoldiring — administrator kabinet ochib, login va parol beradi.':
     'Для этого аккаунта кабинет не открыт. Оставьте заявку на курс — администратор откроет кабинет и выдаст логин и пароль.',
+
+  /* ---------- Yangi parol ---------- */
+  'Yangi parol saqlandi': 'Новый пароль сохранён',
+  'Parolni saqlash': 'Сохранить пароль',
+  'Eski parol ishlamay qoladi, oʻquvchi boshqa qurilmalardagi kabinetdan chiqariladi.':
+    'Старый пароль перестанет работать, а ученик выйдет из кабинета на других устройствах.',
+  'Yangi parol: {name}': 'Новый пароль: {name}',
 };

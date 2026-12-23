@@ -1,5 +1,5 @@
-import { Plus, Search, Trash2 } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { KeyRound, Plus, Search, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,12 +8,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import { api } from '../../services/api';
 import type { Group, PaymentStatus, User } from '../../types';
 import { formatDate } from '../../utils/date';
-import { MIN_PASSWORD } from '../../services/logic';
+import { generatePassword, MIN_PASSWORD } from '../../services/logic';
 import { errorMessage, formatPhone, PAYMENT_STATUS_LABEL } from '../../utils/format';
 import { ChoiceList } from '../ChoiceList';
 import { Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, Loading, PageHeader, PaymentBadge, SimpleSelect, useConfirm } from '../common';
@@ -116,6 +117,69 @@ function StudentDialog({ open, groups, onSaved, onClose }: {
   );
 }
 
+/* ---------- Yangi parol oynasi (oʻquvchi parolini unutganda) ---------- */
+const RESET_FORM = 'reset-password-form';
+
+function ResetPasswordDialog({ student, onDone, onClose }: {
+  student: User | null;
+  onDone: (credentials: Credentials) => void;
+  onClose: () => void;
+}) {
+  const notify = useToast();
+  const [password, setPassword] = useState(generatePassword);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // Yopilish animatsiyasi paytida ism yoʻqolmasligi uchun
+  const last = useRef<User | null>(student);
+  if (student) last.current = student;
+  const shown = student ?? last.current;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!student) return;
+    if (password.trim().length < MIN_PASSWORD) {
+      setError(t('Parol kamida 6 ta belgidan iborat boʻlsin.'));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api.students.setPassword(student.id, password.trim());
+      notify(t('Yangi parol saqlandi'));
+      onDone({ fullName: student.fullName, phone: formatPhone(student.phone), password: password.trim() });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <FormDialog
+      open={!!student}
+      title={t('Yangi parol')}
+      subtitle={shown?.fullName}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>{t('Bekor qilish')}</Button>
+          <Button type="submit" form={RESET_FORM} disabled={busy}>
+            {busy && <Spinner aria-hidden />}
+            {t('Parolni saqlash')}
+          </Button>
+        </>
+      }
+    >
+      <form id={RESET_FORM} noValidate onSubmit={submit} className="flex flex-col gap-4">
+        <p className="text-sm text-muted-foreground">
+          {t('Eski parol ishlamay qoladi, oʻquvchi boshqa qurilmalardagi kabinetdan chiqariladi.')}
+        </p>
+        <StudentPasswordField id="reset-password" value={password} error={error} onChange={setPassword} />
+      </form>
+    </FormDialog>
+  );
+}
+
 const STATUS_ORDER: PaymentStatus[] = ['kechikkan', 'kutilmoqda', 'tolangan'];
 
 type Row = { id: string; student: User; groups: Group[]; status: PaymentStatus | undefined };
@@ -131,7 +195,9 @@ export function StudentsTab() {
   const [statusFilter, setStatusFilter] = useState<PaymentStatus | typeof ALL>(ALL);
   const [adding, setAdding] = useState(false);
   const [addKey, setAddKey] = useState(0);
-  const [credentials, setCredentials] = useState<Credentials | null>(null);
+  const [credentials, setCredentials] = useState<{ value: Credentials; reset: boolean } | null>(null);
+  const [resetting, setResetting] = useState<User | null>(null);
+  const [resetKey, setResetKey] = useState(0);
   const [assign, setAssign] = useState<{ student: User; groupId: string } | null>(null);
   const [assignShown, setAssignShown] = useState<User | null>(null);
 
@@ -208,6 +274,22 @@ export function StudentsTab() {
   const rowActions = (s: User) => (
     <div className="flex items-center justify-end gap-1">
       <Button size="sm" variant="outline" aria-label={t('Guruhga qoʻshish: {name}', { name: s.fullName })} onClick={() => openAssign(s)}>{t('Guruhga qoʻshish')}</Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('Yangi parol: {name}', { name: s.fullName })}
+            onClick={() => {
+              setResetKey((k) => k + 1);
+              setResetting(s);
+            }}
+          >
+            <KeyRound />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{t('Yangi parol')}</TooltipContent>
+      </Tooltip>
       <Button variant="ghost" size="icon-sm" aria-label={t('Oʻchirish: {name}', { name: s.fullName })} onClick={() => removeStudent(s)}>
         <Trash2 />
       </Button>
@@ -347,11 +429,24 @@ export function StudentsTab() {
         onClose={() => setAdding(false)}
         onSaved={(c) => {
           setAdding(false);
-          setCredentials(c);
+          setCredentials({ value: c, reset: false });
           reload();
         }}
       />
-      <CredentialsDialog value={credentials} onClose={() => setCredentials(null)} />
+      <ResetPasswordDialog
+        key={resetKey}
+        student={resetting}
+        onClose={() => setResetting(null)}
+        onDone={(c) => {
+          setResetting(null);
+          setCredentials({ value: c, reset: true });
+        }}
+      />
+      <CredentialsDialog
+        value={credentials?.value ?? null}
+        title={credentials?.reset ? t('Yangi parol saqlandi') : undefined}
+        onClose={() => setCredentials(null)}
+      />
 
       <FormDialog
         open={!!assign}

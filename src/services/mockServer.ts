@@ -149,6 +149,12 @@ on('DELETE', '/users/:id', ({ params }) => {
   db.payments = db.payments.filter((p) => p.studentId !== user.id);
 });
 
+on('PUT', '/users/:id/password', ({ params, body }) => {
+  const user = findOr404(db.users, params.id, 'Oʻquvchi');
+  if (user.role !== 'student') fail(404, 'Oʻquvchi topilmadi');
+  user.password = ensurePassword((body as { password?: string }).password?.trim());
+});
+
 on('GET', '/students/:id/cabinet', ({ params }) => {
   const user = findOr404(db.users, params.id, 'Oʻquvchi');
   const cabinet: StudentCabinet = {

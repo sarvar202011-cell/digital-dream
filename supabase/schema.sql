@@ -182,8 +182,34 @@ begin
 end;
 $$;
 
+-- Oʻquvchiga yangi parol (unutgan boʻlsa). Faqat administrator; oʻquvchining
+-- boshqa qurilmalardagi sessiyalari yopiladi.
+create or replace function public.set_student_password(p_id uuid, p_password text)
+returns void
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Bu amal uchun ruxsat yoʻq' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.profiles where id = p_id and role = 'student') then
+    raise exception 'Oʻquvchi topilmadi';
+  end if;
+  if length(coalesce(p_password, '')) < 6 then
+    raise exception 'Parol kamida 6 ta belgidan iborat boʻlsin';
+  end if;
+  update auth.users
+     set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf')),
+         updated_at = now()
+   where id = p_id;
+  delete from auth.sessions where user_id = p_id;
+end;
+$$;
+
 revoke all on function public.delete_student(uuid) from public, anon;
 grant execute on function public.delete_student(uuid) to authenticated;
+revoke all on function public.set_student_password(uuid, text) from public, anon;
+grant execute on function public.set_student_password(uuid, text) to authenticated;
 grant execute on function public.auth_email(text) to anon, authenticated;
 
 -- ---------- Ruxsatlar (Row Level Security) ----------

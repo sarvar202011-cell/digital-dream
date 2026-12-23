@@ -359,6 +359,11 @@ on('DELETE', '/users/:id', async ({ params }) => {
   must(await sb.rpc('delete_student', { p_id: params.id }));
 });
 
+on('PUT', '/users/:id/password', async ({ params, body }) => {
+  const password = ensurePassword((body as { password?: string }).password?.trim());
+  must(await sb.rpc('set_student_password', { p_id: params.id, p_password: password }));
+});
+
 on('GET', '/students/:id/cabinet', async ({ params }) => {
   const user = await getProfile(params.id);
   const [groups, attendance, payments, applications] = await Promise.all([
