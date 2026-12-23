@@ -19,7 +19,6 @@ interface Props {
 const SECTIONS: Array<{ id: string; label: string }> = [
   { id: 'katalog', label: 'Kurslar' },
   { id: 'jadval', label: 'Dars jadvali' },
-  { id: 'ustozlar', label: 'Ustoz' },
 ];
 
 function ThemeToggle() {

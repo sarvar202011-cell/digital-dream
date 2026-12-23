@@ -21,7 +21,6 @@ interface Props {
   navigate: (r: Route) => void;
 }
 
-const initials = (name: string) => name.split(' ').map((p) => p[0]).slice(0, 2).join('');
 /** Jadval katagi uchun qisqa nom: qavs ichidagi qism olib tashlanadi. */
 const shortTitle = (t: string) => t.replace(/\s*\(.*\)/, '');
 
@@ -133,7 +132,7 @@ function SectionHead({ id, title, children }: { id: string; title: string; child
   );
 }
 
-/** Bosh sahifa: hero + haftalik jadval, kurslar roʻyxati, ustozlar, yozilish tartibi. */
+/** Bosh sahifa: hero + haftalik jadval, kurslar roʻyxati, yozilish tartibi. */
 export function CourseCatalog({ courses, groups, onOpen, onEnroll, navigate }: Props) {
   const [q, setQ] = useState('');
   const [level, setLevel] = useState(ALL);
@@ -144,7 +143,6 @@ export function CourseCatalog({ courses, groups, onOpen, onEnroll, navigate }: P
     (c) => (level === ALL || c.level === level) && (c.title + c.shortDescription + c.teacher).toLowerCase().includes(needle),
   );
   const groupsOf = (courseId: string) => groups.filter((g) => g.courseId === courseId);
-  const teachers = [...new Set(courses.map((c) => c.teacher))].map((name) => ({ name, courses: courses.filter((c) => c.teacher === name) }));
 
   return (
     <>
@@ -301,33 +299,6 @@ export function CourseCatalog({ courses, groups, onOpen, onEnroll, navigate }: P
         )}
       </section>
 
-      {/* ---------- USTOZ(LAR): har bir ustoz bir marta, olib boradigan kurslari bilan ---------- */}
-      <section id="ustozlar" aria-labelledby="ustozlar-h" className="mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-16 md:px-6 md:pt-20">
-        <SectionHead id="ustozlar-h" title={teachers.length === 1 ? 'Ustoz' : 'Ustozlar'}>
-          {teachers.length === 1 ? 'Barcha kurslarni bitta ustoz olib boradi.' : 'Har bir kursni bitta ustoz olib boradi.'}
-        </SectionHead>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {teachers.map((t) => (
-            <li key={t.name}>
-              <Card padding={4}>
-                <div className="flex items-center gap-4">
-                  <span
-                    aria-hidden
-                    className="hue-tile grid size-12 shrink-0 place-items-center rounded-full text-base font-semibold"
-                    style={hueStyle(hueOf(t.courses[0]?.color))}
-                  >
-                    {initials(t.name)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-primary">{t.name}</p>
-                    <p className="text-sm text-secondary">{t.courses.map((c) => c.title).join(', ')}</p>
-                  </div>
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {/* ---------- YOZILISH TARTIBI (haqiqiy ketma-ketlik) ---------- */}
       <section aria-labelledby="tartib-h" className="mx-auto max-w-[1200px] px-4 pt-16 md:px-6 md:pt-20">
