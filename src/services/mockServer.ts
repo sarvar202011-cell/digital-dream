@@ -382,6 +382,7 @@ on('GET', '/stats/dashboard', () => {
     activeGroups: db.groups.filter((g) => g.studentIds.length > 0).length,
     monthRevenue: sumBy(paid.filter((p) => p.paidDate?.startsWith(thisMonth))),
     prevMonthRevenue: sumBy(paid.filter((p) => p.paidDate?.startsWith(prevMonth))),
+    prevMonthToDateRevenue: sumBy(paid.filter((p) => p.paidDate?.startsWith(prevMonth) && Number(p.paidDate.slice(8)) <= now.getDate())),
     paidCount: paid.filter((p) => p.paidDate?.startsWith(thisMonth)).length,
     pendingCount: pending.length,
     pendingAmount: sumBy(pending),

@@ -1,67 +1,81 @@
 @import "tailwindcss";
 
 /* =====================================================================
-   BREND SOZLAMALARI — ranglar va shriftlarni shu yerda almashtiring.
+   DIZAYN TIZIMI — "Daftar" (maktab daftari)
+   Katakli qogʻoz, koʻk sharikli ruchka siyohi, qizil hoshiya chizigʻi,
+   sariq marker. Ranglar va shriftlarni shu yerda almashtiring.
    Markaz nomi, telefon va boshqa matnlar: src/config/site.ts
    ===================================================================== */
 @theme static {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Manrope", "Inter", ui-sans-serif, sans-serif;
+  /* Shriftlar: Source Serif 4 — sarlavha va raqamlar, Onest — interfeys matni */
+  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
 
-  /* Asosiy brend rangi (koʻk) */
-  --color-brand-50: #eef0ff;
-  --color-brand-100: #dfe2ff;
-  --color-brand-200: #c2c7ff;
-  --color-brand-300: #9aa2ff;
-  --color-brand-500: #3a47e6;
-  --color-brand-600: #1d2bd8;
-  --color-brand-700: #1722ad;
-  --color-brand-800: #141c87;
-  --color-brand-900: #10165f;
+  /* Siyoh (asosiy harakat rangi) */
+  --color-brand-50: #eef0fd;
+  --color-brand-100: #dde1fb;
+  --color-brand-200: #bcc4f6;
+  --color-brand-300: #919def;
+  --color-brand-500: #3a4bd6;
+  --color-brand-600: #2335c8;
+  --color-brand-700: #1b289c;
+  --color-brand-800: #16207a;
+  --color-brand-900: #121a5e;
 
-  /* Urgʻu rangi (sariq — qalam/marker) */
-  --color-sun: #ffcf3a;
+  /* Qogʻoz va grafit */
+  --color-page: #ffffff;     /* sahifa */
+  --color-paper: #f4f6fb;    /* ikkinchi darajali yuza */
+  --color-card: #ffffff;     /* panel / karta */
+  --color-line: #dde3ef;     /* ingichka chiziqlar */
+  --color-grid: #e6ecf7;     /* daftar katagi */
+  --color-field: #8a93a8;    /* forma maydoni chegarasi (3:1) */
+  --color-ink: #1b1f2b;      /* asosiy matn (grafit) */
+  --color-muted: #5b6375;    /* ikkilamchi matn (6:1) */
 
-  /* Semantik ranglar (tungi rejimda pastda qayta belgilanadi) */
-  --color-ink: #14110f;      /* asosiy matn */
-  --color-night: #0f1226;    /* har doim toʻq fon (footer, toast) */
-  --color-page: #ffffff;     /* sahifa foni */
-  --color-card: #ffffff;     /* karta / panel foni */
-  --color-hero: #1d2bd8;     /* bosh sahifa yuqori qismi */
-  --color-chart: #1d2bd8;    /* diagramma rangi */
+  /* Urgʻular */
+  --color-margin: #d03a3a;   /* qizil ruchka: hoshiya chizigʻi, kechikkan, oʻchirish */
+  --color-hl: #ffe14d;       /* sariq marker: asosiy CTA */
+  --color-night: #151a2b;    /* har doim toʻq: footer, bildirishnoma */
+  --color-chart: #2335c8;
 }
 
 :root {
   color-scheme: light;
 }
 
-/* ---------- TUNGI REJIM ----------
-   Tailwind v4 ranglari CSS oʻzgaruvchilari boʻlgani uchun, .dark klassida
-   ularni qayta belgilash kifoya — komponentlarda dark: yozish shart emas. */
+/* ---------- TUNGI REJIM ("kechki stol chirogʻi") ----------
+   Tailwind v4 ranglari CSS oʻzgaruvchilari — .dark da qayta belgilash kifoya. */
 .dark {
   color-scheme: dark;
 
-  --color-ink: #eef0fa;
-  --color-page: #0b0d1a;
-  --color-card: #141729;
-  --color-hero: #161d6e;
-  --color-chart: #8b94ff;
+  --color-page: #0e1220;
+  --color-paper: #141a2c;
+  --color-card: #171d31;
+  --color-line: #283150;
+  --color-grid: #1c2440;
+  --color-field: #69739a;
+  --color-ink: #e9ecf6;
+  --color-muted: #a4abc4;
+  --color-margin: #ff8a8a;
+  --color-chart: #8f9bff;
 
-  --color-slate-50: #171b30;
-  --color-slate-100: #1e233b;
-  --color-slate-200: #2a3050;
-  --color-slate-300: #3a4166;
-  --color-slate-400: #6b7399;
-  --color-slate-500: #959dc0;
-  --color-slate-600: #b0b6d4;
-  --color-slate-700: #c8cde4;
-  --color-slate-800: #dfe2f2;
-  --color-slate-900: #eef0fa;
-
-  --color-brand-50: #1b2050;
+  --color-brand-50: #1d2350;
+  --color-brand-100: #262e66;
   --color-brand-200: #313a80;
   --color-brand-700: #a3abff;
   --color-brand-800: #c6caff;
+
+  /* Qolgan joylar uchun slate shkalasi teskari */
+  --color-slate-50: #141a2c;
+  --color-slate-100: #1d2440;
+  --color-slate-200: #283150;
+  --color-slate-300: #3a4366;
+  --color-slate-400: #8a92b2;
+  --color-slate-500: #a4abc4;
+  --color-slate-600: #b6bcd4;
+  --color-slate-700: #c9cee3;
+  --color-slate-800: #dfe2f1;
+  --color-slate-900: #eef0f8;
 
   --color-emerald-50: #0f2a22;
   --color-emerald-100: #134034;
@@ -82,29 +96,82 @@
   --color-amber-900: #fde68a;
 }
 
+html {
+  scroll-padding-top: 88px;
+}
+
 body {
   margin: 0;
   background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+  font-feature-settings: "tnum" 0;
 }
 
-/* Daftar katakchasi naqshi (hero foni uchun) */
-.bg-notebook {
+/* Sarlavhalar: Source Serif 4, zich qator oraligʻi */
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+/* Yagona fokus koʻrsatkichi — barcha interaktiv elementlar uchun (WCAG 2.4.7) */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+.dark :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: var(--color-brand-700);
+}
+main:focus {
+  outline: none;
+}
+
+/* Daftar katagi (faqat hero va tanlangan yuzalar uchun) */
+.paper-grid {
+  background-color: var(--color-page);
   background-image:
-    linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px);
-  background-size: 28px 28px;
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
 }
 
-/* Gorizontal aylantiriladigan qatorlar (mobil menyu, segmentlar) */
-.no-scrollbar {
-  scrollbar-width: none;
+/* Qizil hoshiya chizigʻi (daftar varagʻining chap chizigʻi) */
+.margin-rule {
+  position: relative;
 }
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+.margin-rule::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--color-margin);
+  opacity: 0.85;
+}
+
+/* "Asosiy qismga oʻtish" havolasi — faqat fokusda koʻrinadi */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--color-brand-600);
+  color: #fff;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Raqamlar ustunlarda tekis turishi uchun */
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

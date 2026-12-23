@@ -5,25 +5,29 @@ import { api } from '../../services/api';
 import type { AttendanceStatus, WeekDay } from '../../types';
 import { daysLabel, formatDate, parseISO, today, todayDate } from '../../utils/date';
 import { ATTENDANCE_LABEL, cn, errorMessage } from '../../utils/format';
-import { Button, Card, Empty, ErrorBox, Field, inputCls, Loading, PageHeader, Segmented } from '../ui';
+import { Button, Card, Empty, ErrorBox, Field, inputCls, Loading, PageHeader, useConfirm } from '../ui';
 import { useAdminData } from './useAdminData';
 
-const OPTIONS: Array<{ value: AttendanceStatus; label: string; activeCls: string }> = [
-  { value: 'keldi', label: 'Keldi', activeCls: 'bg-emerald-600 text-white shadow-sm' },
-  { value: 'kelmadi', label: 'Kelmadi', activeCls: 'bg-red-600 text-white shadow-sm' },
-  { value: 'sababli', label: 'Sababli', activeCls: 'bg-amber-400 text-night shadow-sm' },
+/** Belgilash varaqasi ustunlari: test javob varaqasidagi kataklar kabi. */
+const OPTIONS: Array<{ value: AttendanceStatus; sym: string; checked: string }> = [
+  { value: 'keldi', sym: '✓', checked: 'peer-checked:border-[#047857] peer-checked:bg-[#047857] peer-checked:text-white' },
+  { value: 'kelmadi', sym: '✕', checked: 'peer-checked:border-[#c42f2f] peer-checked:bg-[#c42f2f] peer-checked:text-white' },
+  { value: 'sababli', sym: 'S', checked: 'peer-checked:border-amber-400 peer-checked:bg-amber-400 peer-checked:text-night' },
 ];
 
 const CELL: Record<AttendanceStatus, { sym: string; cls: string }> = {
   keldi: { sym: '✓', cls: 'bg-emerald-100 text-emerald-800' },
-  kelmadi: { sym: '✕', cls: 'bg-red-100 text-red-700' },
+  kelmadi: { sym: '✕', cls: 'bg-red-100 text-red-800' },
   sababli: { sym: 'S', cls: 'bg-amber-100 text-amber-800' },
 };
+
+const ROW_GRID = 'grid-cols-[2rem_minmax(0,1fr)] sm:grid-cols-[2.5rem_minmax(0,1fr)_14rem]';
 
 /** Davomat: guruh va sana boʻyicha belgilash, saqlash va oldingi darslar tarixi. */
 export function AttendanceTab() {
   const { data, loading, error, reload, lookup } = useAdminData();
   const notify = useToast();
+  const confirm = useConfirm();
   const [groupId, setGroupId] = useState('');
   const [date, setDate] = useState(today());
   const [draft, setDraft] = useState<Record<string, AttendanceStatus>>({});
@@ -39,12 +43,15 @@ export function AttendanceTab() {
 
   const records = useApi(() => (groupId ? api.attendance.list({ groupId }) : Promise.resolve([])), [groupId]);
 
-  // Tanlangan sana uchun mavjud yozuvlarni formaga yuklaymiz
-  useEffect(() => {
-    const next: Record<string, AttendanceStatus> = {};
-    for (const r of records.data ?? []) if (r.date === date) next[r.studentId] = r.status;
-    setDraft(next);
+  // Tanlangan sana uchun saqlangan yozuvlar
+  const saved = useMemo(() => {
+    const map: Record<string, AttendanceStatus> = {};
+    for (const r of records.data ?? []) if (r.date === date) map[r.studentId] = r.status;
+    return map;
   }, [records.data, date]);
+
+  // Saqlangan yozuvlarni formaga yuklaymiz
+  useEffect(() => setDraft(saved), [saved]);
 
   const group = data?.groups.find((g) => g.id === groupId);
 
@@ -61,8 +68,18 @@ export function AttendanceTab() {
 
   const students = group?.studentIds ?? [];
   const marked = students.filter((s) => draft[s]).length;
+  const dirty = students.some((s) => draft[s] !== saved[s]);
   const isLessonDay = group ? group.schedule.days.includes(parseISO(date).getDay() as WeekDay) : true;
   const future = date > today();
+
+  /** Saqlanmagan belgilar boʻlsa, guruh yoki sanani almashtirishdan oldin soʻraymiz. */
+  const guard = async (apply: () => void) => {
+    if (dirty && !(await confirm.ask('Belgilangan davomat saqlanmagan. Oʻzgarishlarni tashlab, davom etasizmi?', 'Ha, tashlash'))) return;
+    apply();
+  };
+
+  const fillRest = () =>
+    setDraft((d) => ({ ...Object.fromEntries(students.map((s) => [s, 'keldi' as AttendanceStatus])), ...d }));
 
   const save = async () => {
     if (!group) return;
@@ -84,111 +101,170 @@ export function AttendanceTab() {
 
   return (
     <div>
+      {confirm.element}
       <PageHeader title="Davomat" subtitle="Guruh va sanani tanlang, har bir oʻquvchini belgilang va saqlang." />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-[minmax(0,280px)_200px]">
+      <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,320px)_200px]">
         <Field label="Guruh">
-          <select id="att-group" className={inputCls} value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-            {data.groups.map((g) => <option key={g.id} value={g.id}>{g.name} — {lookup.course(g.courseId)?.title}</option>)}
+          <select id="att-group" className={inputCls} value={groupId} onChange={(e) => { const v = e.target.value; void guard(() => setGroupId(v)); }}>
+            {data.groups.map((g) => <option key={g.id} value={g.id}>{g.name}, {lookup.course(g.courseId)?.title}</option>)}
           </select>
         </Field>
         <Field label="Sana">
-          <input id="att-date" type="date" className={inputCls} value={date} max={today()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <input
+            id="att-date"
+            type="date"
+            className={inputCls}
+            value={date}
+            max={today()}
+            onChange={(e) => { const v = e.target.value; if (v) void guard(() => setDate(v)); }}
+          />
         </Field>
       </div>
 
       {group && (
-        <p className={cn('mb-4 text-sm', isLessonDay ? 'text-slate-600' : 'text-amber-800')}>
-          Jadval: {daysLabel(group.schedule.days)}, {group.schedule.time} · {group.teacher}
-          {!isLessonDay && ' — tanlangan kun bu guruhning dars kuni emas.'}
+        <p className="mb-5 text-sm text-muted">
+          Jadval: {daysLabel(group.schedule.days)}, {group.schedule.time}. Ustoz: {group.teacher}.
+          {!isLessonDay && (
+            <span className="mt-2 block w-fit rounded-md bg-amber-50 px-2.5 py-1 font-medium text-amber-800">
+              {formatDate(date)} bu guruhning dars kuni emas.
+            </span>
+          )}
         </p>
       )}
 
-      {/* Belgilash roʻyxati */}
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-          <p className="font-semibold">{formatDate(date)} · belgilangan {marked}/{students.length}</p>
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!students.length}
-              onClick={() => setDraft(Object.fromEntries(students.map((s) => [s, 'keldi' as AttendanceStatus])))}
-            >
-              Hammasi keldi
+      {/* Belgilash varaqasi: ism va kataklar orasidagi masofa qisqa boʻlishi uchun tor */}
+      <Card className="max-w-[780px] overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-paper px-4 py-3.5 sm:px-5">
+          <div>
+            <h2 className="font-display text-lg font-semibold">{formatDate(date)}</h2>
+            <p className="text-sm text-muted" aria-live="polite">
+              Belgilangan: <span className="num">{marked} / {students.length}</span>
+              {dirty && <span className="ml-2 font-medium text-red-700">Saqlanmagan</span>}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" disabled={!students.length || marked === students.length || records.loading} onClick={fillRest}>
+              {marked ? 'Qolganlari keldi' : 'Hammasi keldi'}
             </Button>
-            <Button size="sm" onClick={save} loading={saving} disabled={!students.length || future}>Saqlash</Button>
+            <Button size="sm" onClick={save} loading={saving} disabled={!students.length || future || !dirty}>
+              Davomatni saqlash
+            </Button>
           </div>
         </div>
+
         {records.loading && !records.data ? (
           <div className="px-5"><Loading /></div>
         ) : students.length === 0 ? (
-          <div className="p-5"><Empty>Bu guruhda oʻquvchi yoʻq.</Empty></div>
+          <div className="p-5"><Empty>Bu guruhda hali oʻquvchi yoʻq. Oʻquvchilarni «Guruhlar» boʻlimida qoʻshing.</Empty></div>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {students.map((sid, i) => (
-              <li key={sid} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                <span className="flex items-center gap-3">
-                  <span className="w-6 text-right text-sm text-slate-400">{i + 1}</span>
-                  <span className="font-medium">{lookup.studentName(sid)}</span>
-                </span>
-                <Segmented<AttendanceStatus>
-                  label={`${lookup.studentName(sid)} davomati`}
-                  value={draft[sid] ?? null}
-                  options={OPTIONS}
-                  onChange={(v) => setDraft((d) => ({ ...d, [sid]: v }))}
-                />
-              </li>
-            ))}
-          </ul>
+          <>
+            <div aria-hidden className={cn('hidden gap-x-3 border-b border-line px-5 py-2 text-xs font-medium text-muted sm:grid', ROW_GRID)}>
+              <span className="text-right">№</span>
+              <span>Oʻquvchi</span>
+              <span className="grid grid-cols-3 text-center">
+                {OPTIONS.map((o) => <span key={o.value}>{ATTENDANCE_LABEL[o.value]}</span>)}
+              </span>
+            </div>
+            <ul className={cn('divide-y divide-line', records.loading && 'opacity-60')} aria-busy={records.loading || undefined}>
+              {students.map((sid, i) => {
+                const name = lookup.studentName(sid);
+                const nameId = `att-name-${sid}`;
+                return (
+                  <li key={sid} className={cn('grid items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-5', ROW_GRID)}>
+                    <span className="num text-right text-sm text-muted">{i + 1}</span>
+                    <span id={nameId} className="font-medium">{name}</span>
+                    <div role="radiogroup" aria-labelledby={nameId} className="col-start-2 grid grid-cols-3 sm:col-start-auto">
+                      {OPTIONS.map((o) => (
+                        <label key={o.value} className="flex min-h-11 cursor-pointer items-center has-disabled:cursor-wait gap-1.5 sm:justify-center">
+                          <input
+                            type="radio"
+                            name={`att-${sid}`}
+                            value={o.value}
+                            checked={draft[sid] === o.value}
+                            disabled={records.loading}
+                            onChange={() => setDraft((d) => ({ ...d, [sid]: o.value }))}
+                            className="peer sr-only"
+                          />
+                          <span
+                            aria-hidden
+                            className={cn(
+                              'grid size-8 shrink-0 place-items-center rounded-full border-2 sm:size-9 border-field bg-card text-base font-bold text-transparent transition-colors hover:border-brand-500',
+                              'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600',
+                              o.checked,
+                            )}
+                          >
+                            {o.sym}
+                          </span>
+                          <span className="text-[13px] sm:sr-only">{ATTENDANCE_LABEL[o.value]}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </Card>
 
       {/* Tarix */}
-      <h2 className="mt-10 mb-1 text-xl font-semibold">Oldingi darslar</h2>
-      <p className="mb-4 text-sm text-slate-500">
-        Sanani bosib, oʻsha kun davomatini tahrirlang. {Object.entries(CELL).map(([k, v]) => `${v.sym} — ${ATTENDANCE_LABEL[k as AttendanceStatus]}`).join(', ')}.
+      <h2 className="mt-10 font-display text-xl font-semibold">Oldingi darslar</h2>
+      <p className="mt-1 mb-4 text-sm text-muted">
+        Sanani bosib, oʻsha kun davomatini oching. {Object.entries(CELL).map(([k, v]) => `${v.sym} ${ATTENDANCE_LABEL[k as AttendanceStatus].toLowerCase()}`).join(', ')}.
       </p>
       {history.dates.length === 0 ? (
         <Empty>Bu guruh uchun davomat hali yuritilmagan.</Empty>
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="bg-slate-50 text-slate-500">
+            <caption className="sr-only">{group?.name} guruhining oxirgi darslardagi davomati</caption>
+            <thead className="border-b border-line bg-paper text-muted">
               <tr>
-                <th className="sticky left-0 bg-slate-50 px-4 py-3 font-medium">Oʻquvchi</th>
+                <th scope="col" className="sticky left-0 bg-paper px-4 py-2.5 font-medium">Oʻquvchi</th>
                 {history.dates.map((d) => (
-                  <th key={d} className="px-2 py-3 text-center font-medium">
+                  <th key={d} scope="col" className="px-1 py-2 text-center font-medium">
                     <button
                       type="button"
-                      onClick={() => setDate(d)}
-                      className={cn('rounded-lg px-2 py-1 hover:bg-brand-50 hover:text-brand-700', d === date && 'bg-brand-600 text-white hover:bg-brand-600 hover:text-white')}
+                      onClick={() => d !== date && void guard(() => setDate(d))}
+                      aria-pressed={d === date}
+                      aria-label={`${formatDate(d)} davomatini ochish`}
+                      className={cn(
+                        'num min-h-9 rounded-md px-2 hover:bg-brand-50 hover:text-brand-700',
+                        d === date && 'bg-brand-600 text-white hover:bg-brand-600 hover:text-white',
+                      )}
                     >
                       {formatDate(d).slice(0, 5)}
                     </button>
                   </th>
                 ))}
-                <th className="px-4 py-3 text-right font-medium">Qatnashuv</th>
+                <th scope="col" className="px-4 py-2.5 text-right font-medium">Qatnashuv</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {students.map((sid) => {
                 const vals = history.dates.map((d) => history.get(sid, d));
                 const counted = vals.filter(Boolean).length;
                 const came = vals.filter((v) => v === 'keldi').length;
                 return (
                   <tr key={sid}>
-                    <td className="sticky left-0 bg-card px-4 py-2 font-medium whitespace-nowrap">{lookup.studentName(sid)}</td>
+                    <th scope="row" className="sticky left-0 bg-card px-4 py-2 font-medium whitespace-nowrap">{lookup.studentName(sid)}</th>
                     {vals.map((v, i) => (
-                      <td key={history.dates[i]} className="px-2 py-2 text-center">
+                      <td key={history.dates[i]} className="px-1 py-1.5 text-center">
                         {v ? (
-                          <span className={cn('inline-grid size-8 place-items-center rounded-lg font-bold', CELL[v].cls)} title={ATTENDANCE_LABEL[v]}>{CELL[v].sym}</span>
+                          <span className={cn('inline-grid size-8 place-items-center rounded-md font-bold', CELL[v].cls)}>
+                            <span aria-hidden>{CELL[v].sym}</span>
+                            <span className="sr-only">{ATTENDANCE_LABEL[v]}</span>
+                          </span>
                         ) : (
-                          <span className="text-slate-300">·</span>
+                          <>
+                            <span aria-hidden className="text-muted">–</span>
+                            <span className="sr-only">Belgilanmagan</span>
+                          </>
                         )}
                       </td>
                     ))}
-                    <td className="px-4 py-2 text-right font-semibold">{counted ? `${Math.round((came / counted) * 100)}%` : '—'}</td>
+                    <td className="num px-4 py-2 text-right font-semibold">{counted ? `${Math.round((came / counted) * 100)}%` : '—'}</td>
                   </tr>
                 );
               })}

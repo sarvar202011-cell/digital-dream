@@ -11,13 +11,13 @@ interface Props {
   navigate: (r: Route) => void;
 }
 
-const USER_LINKS: Array<{ route: Route; label: string }> = [
-  { route: 'kurslar', label: 'Kurslar' },
-  { route: 'ariza', label: 'Ariza qoldirish' },
-  { route: 'kabinet', label: 'Kabinet' },
+/** Bosh sahifadagi boʻlimlar (sahifa ichida aylantiriladi). */
+const SECTIONS: Array<{ id: string; label: string }> = [
+  { id: 'katalog', label: 'Kurslar' },
+  { id: 'jadval', label: 'Dars jadvali' },
+  { id: 'ustozlar', label: 'Ustozlar' },
 ];
 
-/** Kunduzgi / tungi rejim tugmasi. */
 function ThemeToggle() {
   const { resolved, setMode } = useTheme();
   const dark = resolved === 'dark';
@@ -27,7 +27,7 @@ function ThemeToggle() {
       onClick={() => setMode(dark ? 'light' : 'dark')}
       aria-label={dark ? 'Kunduzgi rejimga oʻtish' : 'Tungi rejimga oʻtish'}
       title={dark ? 'Kunduzgi rejim' : 'Tungi rejim'}
-      className="grid size-10 shrink-0 place-items-center rounded-xl text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-slate-100 hover:text-ink"
+      className="grid size-11 shrink-0 place-items-center rounded-[10px] text-muted hover:bg-paper hover:text-ink"
     >
       <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         {dark ? (
@@ -43,95 +43,117 @@ function ThemeToggle() {
   );
 }
 
-/** Yuqori menyu: logotip, panel almashtirgich (User ⇄ Admin), sahifalar, mavzu va kirish/chiqish. */
+/**
+ * Yuqori menyu.
+ * • Tashrif buyuruvchi: boʻlimlar, "Kursga yozilish", kirish.
+ * • Oʻquvchi: + "Kabinet".
+ * • Administrator: "Sayt / Admin panel" almashtirgichi (boshqalarga koʻrinmaydi).
+ */
 export function Header({ route, navigate }: Props) {
   const { session, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const admin = isAdminRoute(route);
+  const isAdmin = session?.user.role === 'admin';
+  const isStudent = session?.user.role === 'student';
 
   const go = (r: Route) => {
     setOpen(false);
     navigate(r);
   };
 
+  const goSection = (id: string) => {
+    setOpen(false);
+    const scroll = () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (route !== 'kurslar') {
+      navigate('kurslar');
+      window.setTimeout(scroll, 80);
+    } else scroll();
+  };
+
+  const linkCls = 'rounded-[10px] px-3 py-2.5 text-[15px] font-medium text-muted hover:bg-paper hover:text-ink';
+
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-card/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 md:px-6">
-        <a href="#kurslar" className="mr-auto" aria-label="Bosh sahifa">
+    <header className="sticky top-0 z-40 border-b border-line bg-page/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1240px] items-center gap-2 px-4 py-2.5 md:px-6">
+        <a href="#kurslar" className="mr-auto rounded-[10px]" aria-label="Digital Dream — bosh sahifa">
           <Logo />
         </a>
 
-        {/* Foydalanuvchi menyusi (katta ekran) */}
-        {!admin && (
-          <nav aria-label="Asosiy menyu" className="hidden items-center gap-1 lg:flex">
-            {USER_LINKS.map((l) => (
+        {/* Administrator uchun: sayt ⇄ admin panel */}
+        {isAdmin && (
+          <nav aria-label="Panelni tanlash" className="hidden rounded-[12px] border border-line bg-paper p-1 sm:flex">
+            {[
+              { label: 'Sayt', r: 'kurslar' as Route, on: !admin },
+              { label: 'Admin panel', r: 'admin' as Route, on: admin },
+            ].map((t) => (
               <a
-                key={l.route}
-                href={`#${l.route}`}
-                aria-current={route === l.route ? 'page' : undefined}
+                key={t.label}
+                href={`#${t.r}`}
+                aria-current={t.on ? 'page' : undefined}
                 className={cn(
-                  'rounded-lg px-3 py-2 text-[15px] font-medium',
-                  route === l.route ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:text-ink',
+                  'grid min-h-9 place-items-center rounded-[9px] px-3 text-sm font-semibold',
+                  t.on ? 'bg-card text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)] ring-1 ring-line' : 'text-muted hover:text-ink',
                 )}
               >
-                {l.label}
+                {t.label}
               </a>
             ))}
           </nav>
         )}
 
-        {/* Panel almashtirgich — mobilda alohida qatorda, toʻliq kenglikda */}
-        <div role="group" aria-label="Panelni tanlash" className="order-last flex w-full rounded-xl bg-slate-100 p-1 sm:order-none sm:w-auto">
-          {[
-            { label: 'Foydalanuvchi', r: 'kurslar' as Route, on: !admin },
-            { label: 'Admin panel', r: 'admin' as Route, on: admin },
-          ].map((t) => (
-            <button
-              key={t.label}
-              type="button"
-              aria-pressed={t.on}
-              onClick={() => go(t.r)}
-              className={cn(
-                'min-h-9 flex-1 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition sm:flex-none',
-                t.on ? 'bg-card text-ink shadow-sm' : 'text-slate-600 hover:text-ink',
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {/* Sayt menyusi (katta ekran) */}
+        {!admin && (
+          <nav aria-label="Asosiy menyu" className="hidden items-center lg:flex">
+            {SECTIONS.map((s) => (
+              <button key={s.id} type="button" className={linkCls} onClick={() => goSection(s.id)}>
+                {s.label}
+              </button>
+            ))}
+            {isStudent && (
+              <a href="#kabinet" aria-current={route === 'kabinet' ? 'page' : undefined} className={cn(linkCls, route === 'kabinet' && 'text-brand-700')}>
+                Kabinet
+              </a>
+            )}
+          </nav>
+        )}
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {/* Telefonda bu tugma mobil menyuda turadi (Button ichidagi inline-flex sababli `hidden` oʻrab beriladi) */}
+          {!admin && (
+            <span className="ml-1 hidden sm:block">
+              <Button variant="highlight" size="sm" className="min-h-11" onClick={() => go('ariza')}>
+                Kursga yozilish
+              </Button>
+            </span>
+          )}
           <ThemeToggle />
           {session ? (
-            <>
-              <span className="hidden max-w-[180px] truncate text-sm text-slate-600 xl:inline" title={session.user.fullName}>
-                {session.user.fullName}
-              </span>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="min-h-10"
-                onClick={() => {
-                  logout();
-                  go('kurslar');
-                }}
-              >
-                Chiqish
-              </Button>
-            </>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="min-h-11"
+              onClick={() => {
+                logout();
+                go('kurslar');
+              }}
+            >
+              Chiqish
+            </Button>
           ) : (
-            <Button size="sm" className="min-h-10" onClick={() => go('kirish')}>Kirish</Button>
+            <Button variant="secondary" size="sm" className="min-h-11" onClick={() => go('kirish')}>
+              Kirish
+            </Button>
           )}
           {!admin && (
             <button
               type="button"
-              className="grid size-10 place-items-center rounded-xl ring-1 ring-inset ring-slate-200 hover:bg-slate-100 lg:hidden"
+              className="grid size-11 place-items-center rounded-[10px] text-ink hover:bg-paper lg:hidden"
               aria-label={open ? 'Menyuni yopish' : 'Menyuni ochish'}
               aria-expanded={open}
+              aria-controls="mobil-menyu"
               onClick={() => setOpen((o) => !o)}
             >
-              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
                 <path d={open ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'} />
               </svg>
             </button>
@@ -141,21 +163,31 @@ export function Header({ route, navigate }: Props) {
 
       {/* Mobil menyu */}
       {open && !admin && (
-        <nav aria-label="Mobil menyu" className="border-t border-slate-200 px-4 py-2 lg:hidden">
-          {USER_LINKS.map((l) => (
-            <button
-              key={l.route}
-              type="button"
-              onClick={() => go(l.route)}
-              className={cn(
-                'block min-h-12 w-full rounded-lg px-3 text-left font-medium hover:bg-slate-50',
-                route === l.route && 'text-brand-700',
-              )}
-            >
-              {l.label}
+        <nav id="mobil-menyu" aria-label="Mobil menyu" className="border-t border-line bg-page px-4 pt-2 pb-4 lg:hidden">
+          {SECTIONS.map((s) => (
+            <button key={s.id} type="button" onClick={() => goSection(s.id)} className="block min-h-12 w-full rounded-[10px] px-3 text-left font-medium hover:bg-paper">
+              {s.label}
             </button>
           ))}
+          {isStudent && (
+            <button type="button" onClick={() => go('kabinet')} className="block min-h-12 w-full rounded-[10px] px-3 text-left font-medium hover:bg-paper">
+              Kabinet
+            </button>
+          )}
+          {isAdmin && (
+            <button type="button" onClick={() => go('admin')} className="block min-h-12 w-full rounded-[10px] px-3 text-left font-medium hover:bg-paper">
+              Admin panel
+            </button>
+          )}
+          <Button variant="highlight" className="mt-2 w-full" onClick={() => go('ariza')}>Kursga yozilish</Button>
         </nav>
+      )}
+
+      {/* Admin sahifalarida mobil uchun: saytga qaytish */}
+      {admin && isAdmin && (
+        <div className="border-t border-line px-4 py-2 sm:hidden">
+          <a href="#kurslar" className="text-sm font-medium text-brand-700">Saytga qaytish</a>
+        </div>
       )}
     </header>
   );

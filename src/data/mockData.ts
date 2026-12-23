@@ -23,7 +23,7 @@ export interface MockDB {
 }
 
 /** Maʼlumot tuzilmasi oʻzgarsa, raqamni oshiring — eski localStorage qayta yaratiladi. */
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 2;
 
 /** Namuna kirish maʼlumotlari (login sahifasida koʻrsatiladi). */
 export const DEMO_ACCOUNTS = {
@@ -44,7 +44,7 @@ const COURSES: Course[] = [
     teacher: 'Jasur Karimov',
     monthlyPrice: 600_000,
     topics: ['HTML5 va semantik belgilash', 'CSS, Flexbox va Grid', 'JavaScript asoslari', 'DOM va hodisalar', 'React va komponentlar', 'Git va loyihani joylashtirish'],
-    color: '#1d2bd8',
+    color: '#2f49d1',
   },
   {
     id: 'c2',
@@ -58,7 +58,7 @@ const COURSES: Course[] = [
     teacher: 'Dilnoza Rahimova',
     monthlyPrice: 550_000,
     topics: ['Oʻzgaruvchilar va maʼlumot turlari', 'Funksiyalar va modullar', 'OOP asoslari', 'Fayllar va SQLite', 'Telegram-bot yaratish', 'Django bilan tanishuv'],
-    color: '#0e8a6a',
+    color: '#0b7a5c',
   },
   {
     id: 'c3',
@@ -72,7 +72,7 @@ const COURSES: Course[] = [
     teacher: 'Malika Yusupova',
     monthlyPrice: 450_000,
     topics: ['Listening strategiyalari', 'Reading: skimming va scanning', 'Writing Task 1 va 2', 'Speaking Part 1–3', 'Akademik soʻz boyligi', 'Sinov imtihonlari'],
-    color: '#d6336c',
+    color: '#c2255c',
   },
   {
     id: 'c4',
@@ -86,7 +86,7 @@ const COURSES: Course[] = [
     teacher: 'Bekzod Tursunov',
     monthlyPrice: 400_000,
     topics: ['Algebraik ifodalar', 'Tenglama va tengsizliklar', 'Funksiyalar va grafiklar', 'Planimetriya', 'Stereometriya', 'Test yechish texnikasi'],
-    color: '#e8590c',
+    color: '#b4470b',
   },
   {
     id: 'c5',
@@ -100,7 +100,7 @@ const COURSES: Course[] = [
     teacher: 'Sardor Aliyev',
     monthlyPrice: 500_000,
     topics: ['Kompozitsiya va rang', 'Tipografiya', 'Adobe Photoshop', 'Adobe Illustrator', 'Figma va UI asoslari', 'Portfolio tayyorlash'],
-    color: '#7048e8',
+    color: '#6741d9',
   },
   {
     id: 'c6',
@@ -114,7 +114,7 @@ const COURSES: Course[] = [
     teacher: 'Nodira Ismoilova',
     monthlyPrice: 350_000,
     topics: ['Alifbo va talaffuz', 'Kelishiklar', 'Fe’l zamonlari', 'Kundalik muloqot', 'Ish yozishmalari', 'Matn bilan ishlash'],
-    color: '#1098ad',
+    color: '#0b7285',
   },
 ];
 

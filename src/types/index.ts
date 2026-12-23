@@ -161,6 +161,8 @@ export interface DashboardStats {
   activeGroups: number;
   monthRevenue: number;
   prevMonthRevenue: number;
+  /** Oʻtgan oyning xuddi shu kunigacha boʻlgan tushumi (adolatli taqqoslash uchun). */
+  prevMonthToDateRevenue: number;
   paidCount: number;
   pendingCount: number;
   pendingAmount: number;
