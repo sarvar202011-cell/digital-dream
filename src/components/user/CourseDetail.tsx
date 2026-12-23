@@ -7,7 +7,7 @@ import { useRef } from 'react';
 import type { Course, Group } from '../../types';
 import { daysLabel } from '../../utils/date';
 import { CourseIcon } from '../CourseIcon';
-import { FormDialog, PriceTag } from '../ui';
+import { FormDialog, PriceTag, TeacherContact } from '../ui';
 
 interface Props {
   course: Course | null;
@@ -48,7 +48,9 @@ export function CourseDetail({ course, groups, onClose, onEnroll }: Props) {
             <MetadataList columns="multi">
               <MetadataListItem label="Davomiyligi">{shown.course.durationMonths} oy</MetadataListItem>
               <MetadataListItem label="Darslar">{shown.course.scheduleText}</MetadataListItem>
-              <MetadataListItem label="Ustoz">{shown.course.teacher}</MetadataListItem>
+              <MetadataListItem label="Ustoz">
+                <TeacherContact name={shown.course.teacher} phone={shown.course.teacherPhone} />
+              </MetadataListItem>
               <MetadataListItem label="Oylik narx">
                 <PriceTag course={shown.course} />
               </MetadataListItem>

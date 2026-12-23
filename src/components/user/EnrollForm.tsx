@@ -14,7 +14,7 @@ import { api, ApiError } from '../../services/api';
 import type { Course } from '../../types';
 import { errorMessage, phoneKey } from '../../utils/format';
 import { CourseIcon } from '../CourseIcon';
-import { PriceTag } from '../ui';
+import { PriceTag, TeacherContact } from '../ui';
 
 interface Props {
   courses: Course[];
@@ -261,7 +261,7 @@ export function EnrollForm({ courses, initialCourseId, navigate }: Props) {
               <dl className="space-y-3 p-5 text-sm">
                 <div className="flex justify-between gap-4">
                   <dt className="text-secondary">Ustoz</dt>
-                  <dd className="text-right font-medium text-primary">{selected.teacher}</dd>
+                  <dd className="text-right"><TeacherContact name={selected.teacher} phone={selected.teacherPhone} /></dd>
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-secondary">Davomiyligi</dt>

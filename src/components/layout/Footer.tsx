@@ -18,7 +18,7 @@ export function Footer() {
         <div>
           <Heading level={3}>Aloqa</Heading>
           <ul className="mt-3 space-y-1.5">
-            <li><Text color="secondary">{SITE.phone}</Text></li>
+            <li><Link href={`tel:${SITE.phone.replace(/[^\d+]/g, '')}`}>{SITE.phone}</Link></li>
             <li><Text color="secondary">{SITE.address}</Text></li>
             <li><Text color="secondary">{SITE.hours}</Text></li>
           </ul>

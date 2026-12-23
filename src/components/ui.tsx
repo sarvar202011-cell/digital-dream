@@ -67,6 +67,20 @@ export function PriceTag({ course, className = '' }: { course: Pick<Course, 'mon
   );
 }
 
+/* ---------- Ustoz: ism va bosiladigan telefon raqami ---------- */
+export function TeacherContact({ name, phone }: { name: string; phone?: string }) {
+  return (
+    <span className="inline-flex flex-col">
+      <span className="font-medium text-primary">{name}</span>
+      {phone && (
+        <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="text-sm text-secondary tabular-nums underline-offset-2 hover:text-primary hover:underline">
+          {phone}
+        </a>
+      )}
+    </span>
+  );
+}
+
 /* ---------- Yuklanish, xato, boʻsh holat ---------- */
 export function Loading({ text = 'Yuklanmoqda…' }: { text?: string }) {
   return (
@@ -143,7 +157,7 @@ export function FormDialog({ open, title, subtitle, onClose, children, footer, w
   return (
     <Dialog isOpen={open} onOpenChange={(o) => !o && onClose()} purpose="form" width={width}>
       <Layout
-        height="auto"
+        height="fill"
         header={<DialogHeader title={title} subtitle={subtitle} onOpenChange={(o) => !o && onClose()} />}
         content={<LayoutContent>{children}</LayoutContent>}
         footer={<LayoutFooter>{footer}</LayoutFooter>}

@@ -10,7 +10,7 @@ import type { Payment } from '../../types';
 import { daysLabel, formatDate } from '../../utils/date';
 import { cn, money } from '../../utils/format';
 import { CourseIcon } from '../CourseIcon';
-import { ApplicationBadge, AttendanceBadge, Empty, ErrorBox, Loading, PaymentBadge, PriceTag } from '../ui';
+import { ApplicationBadge, AttendanceBadge, Empty, ErrorBox, Loading, PaymentBadge, PriceTag, TeacherContact } from '../ui';
 
 interface Props {
   studentId: string;
@@ -123,7 +123,7 @@ export function Cabinet({ studentId, navigate }: Props) {
                         <span className="text-sm text-secondary tabular-nums">{group.name}</span>
                       </div>
                       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-primary">
-                        <div><dt className="text-xs text-secondary">Ustoz</dt><dd className="font-medium">{group.teacher}</dd></div>
+                        <div><dt className="text-xs text-secondary">Ustoz</dt><dd><TeacherContact name={group.teacher} phone={course?.teacherPhone} /></dd></div>
                         <div>
                           <dt className="text-xs text-secondary">Jadval</dt>
                           <dd className="font-medium">{daysLabel(group.schedule.days)}, <span className="tabular-nums">{group.schedule.time}</span></dd>

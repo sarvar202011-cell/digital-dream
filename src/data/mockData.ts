@@ -23,7 +23,7 @@ export interface MockDB {
 }
 
 /** Maʼlumot tuzilmasi oʻzgarsa, raqamni oshiring — eski localStorage qayta yaratiladi. */
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 
 /** Namuna kirish maʼlumotlari (login sahifasida koʻrsatiladi). */
 export const DEMO_ACCOUNTS = {
@@ -33,6 +33,7 @@ export const DEMO_ACCOUNTS = {
 
 /** Markazdagi yagona ustoz — barcha kurslarni u olib boradi. */
 const TEACHER = 'Asadbek Rakhimov';
+const TEACHER_PHONE = '+998 94 245 72 62';
 
 const COURSES: Course[] = [
   {
@@ -45,6 +46,7 @@ const COURSES: Course[] = [
     durationMonths: 6,
     scheduleText: 'Haftasiga 3 marta, 2 soatdan',
     teacher: TEACHER,
+    teacherPhone: TEACHER_PHONE,
     monthlyPrice: 500_000,
     oldPrice: 700_000,
     topics: [
@@ -67,6 +69,7 @@ const COURSES: Course[] = [
     durationMonths: 3,
     scheduleText: 'Haftasiga 3 marta, 1,5 soatdan',
     teacher: TEACHER,
+    teacherPhone: TEACHER_PHONE,
     monthlyPrice: 300_000,
     topics: [
       'Kompyuter tuzilishi va Windows',
@@ -111,7 +114,7 @@ export function createSeed(): MockDB {
     {
       id: 'u_admin',
       fullName: 'Administrator',
-      phone: '+998 71 200 00 00',
+      phone: '+998 94 245 72 62',
       email: 'admin@digitaldream.uz',
       role: 'admin',
       createdAt: iso(addMonths(now, -12)),

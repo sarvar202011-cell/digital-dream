@@ -6,7 +6,7 @@ export const SITE = {
   name: 'Digital Dream',
   tagline: 'oʻquv markazi',
   description: 'CyberSecurity va kompyuter savodxonligi kurslari.',
-  phone: '+998 71 200 00 00',
+  phone: '+998 94 245 72 62',
   hours: 'Du–Sh, 08:00–20:00',
-  address: 'Toshkent shahri',
+  address: 'Buxoro viloyati, Kogon shahri',
 };

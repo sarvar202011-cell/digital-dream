@@ -36,6 +36,8 @@ export interface Course {
   /** Dars kunlari va vaqti haqida umumiy matn, masalan "Haftasiga 3 marta, 2 soatdan". */
   scheduleText: string;
   teacher: string;
+  /** Ustozning telefon raqami (masalan, "+998 94 245 72 62"). */
+  teacherPhone?: string;
   /** Amaldagi oylik narx (chegirma boʻlsa — chegirmali narx). */
   monthlyPrice: number;
   /** Chegirmagacha boʻlgan narx; faqat chegirma boʻlsa beriladi va ustidan chizib koʻrsatiladi. */
