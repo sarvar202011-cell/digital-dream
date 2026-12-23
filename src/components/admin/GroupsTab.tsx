@@ -11,8 +11,9 @@ import { api } from '../../services/api';
 import type { Course, Group, GroupPayload, WeekDay } from '../../types';
 import { daysLabel, weekdays } from '../../utils/date';
 import { cn, errorMessage } from '../../utils/format';
-import { Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, hue, Loading, PageHeader, SimpleSelect, useConfirm } from '../common';
+import { Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, hue, PageHeader, SimpleSelect, useConfirm } from '../common';
 import { useAdminData } from './useAdminData';
+import { GroupsSkeleton } from '../skeletons';
 import { t } from '@/i18n';
 
 const FORM_ID = 'group-form';
@@ -162,7 +163,7 @@ export function GroupsTab() {
   const [q, setQ] = useState('');
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <GroupsSkeleton />;
   if (!data) return null;
 
   const run = async (action: () => Promise<unknown>, okMessage: string) => {

@@ -8,7 +8,8 @@ import { api } from '../../services/api';
 import type { RevenuePoint } from '../../types';
 import { monthLabel } from '../../utils/date';
 import { compactMoney, money } from '../../utils/format';
-import { ErrorBox, Loading } from '../common';
+import { ErrorBox } from '../common';
+import { ChartBodySkeleton } from '../skeletons';
 import { t, tn } from '@/i18n';
 
 type ChartType = 'bar' | 'line';
@@ -79,7 +80,7 @@ export function PaymentChart({ refreshKey = 0 }: { refreshKey?: number }) {
         {error ? (
           <ErrorBox message={error} onRetry={reload} />
         ) : loading && !data ? (
-          <Loading />
+          <ChartBodySkeleton />
         ) : (
           <ChartContainer config={chartConfig()} className="aspect-auto h-72 w-full">
             {type === 'bar' ? (

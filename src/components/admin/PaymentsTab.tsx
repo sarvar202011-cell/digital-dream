@@ -12,21 +12,9 @@ import { api } from '../../services/api';
 import type { Payment, PaymentPayload, PaymentStatus } from '../../types';
 import { addMonthsISO, formatDate, today } from '../../utils/date';
 import { cn, digits, errorMessage, money, PAYMENT_STATUS_LABEL } from '../../utils/format';
-import {
-  DatePicker,
-  Empty,
-  ErrorBox,
-  fieldAria,
-  FormDialog,
-  FormError,
-  FormField,
-  Loading,
-  PageHeader,
-  PAY_DOT,
-  PaymentBadge,
-  SimpleSelect,
-} from '../common';
+import { DatePicker, Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, PageHeader, PAY_DOT, PaymentBadge, SimpleSelect } from '../common';
 import { useAdminData, type AdminData } from './useAdminData';
+import { TableTabSkeleton } from '../skeletons';
 import { t } from '@/i18n';
 
 const STATUSES: PaymentStatus[] = ['tolangan', 'kutilmoqda', 'kechikkan'];
@@ -266,7 +254,7 @@ export function PaymentsTab() {
       />
     );
   }
-  if (!admin.data || !payments.data) return <Loading />;
+  if (!admin.data || !payments.data) return <TableTabSkeleton metrics />;
 
   const { lookup } = admin;
   const all = payments.data;

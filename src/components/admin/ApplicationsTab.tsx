@@ -12,9 +12,10 @@ import { formatDate } from '../../utils/date';
 import { MIN_PASSWORD } from '../../services/logic';
 import { cn, errorMessage, formatPhone, phoneKey } from '../../utils/format';
 import { ChoiceList } from '../ChoiceList';
-import { ApplicationBadge, Empty, ErrorBox, FormDialog, hue, Loading, PageHeader, useConfirm } from '../common';
+import { ApplicationBadge, Empty, ErrorBox, FormDialog, hue, PageHeader, useConfirm } from '../common';
 import { CredentialsDialog, StudentPasswordField, type Credentials } from './StudentCredentials';
 import { useAdminData } from './useAdminData';
+import { ApplicationsSkeleton } from '../skeletons';
 import { t } from '@/i18n';
 
 type Filter = ApplicationStatus | 'all';
@@ -51,7 +52,7 @@ export function ApplicationsTab() {
       />
     );
   }
-  if (!admin.data || !apps.data) return <Loading />;
+  if (!admin.data || !apps.data) return <ApplicationsSkeleton />;
 
   const list = apps.data.filter((a) => filter === 'all' || a.status === filter);
   /** Ariza egasining kabineti allaqachon bormi (ariza bogʻlangan yoki shu raqamli oʻquvchi). */

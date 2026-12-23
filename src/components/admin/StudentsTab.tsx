@@ -17,9 +17,10 @@ import { formatDate } from '../../utils/date';
 import { generatePassword, MIN_PASSWORD } from '../../services/logic';
 import { errorMessage, formatPhone, PAYMENT_STATUS_LABEL } from '../../utils/format';
 import { ChoiceList } from '../ChoiceList';
-import { Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, Loading, PageHeader, PaymentBadge, SimpleSelect, useConfirm } from '../common';
+import { Empty, ErrorBox, fieldAria, FormDialog, FormError, FormField, PageHeader, PaymentBadge, SimpleSelect, useConfirm } from '../common';
 import { CredentialsDialog, StudentPasswordField, type Credentials } from './StudentCredentials';
 import { useAdminData } from './useAdminData';
+import { TableTabSkeleton } from '../skeletons';
 import { t } from '@/i18n';
 
 const STUDENT_FORM = 'student-form';
@@ -212,7 +213,7 @@ export function StudentsTab() {
   }, [payments.data]);
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <TableTabSkeleton />;
   if (!data) return null;
 
   const needle = q.trim().toLowerCase();

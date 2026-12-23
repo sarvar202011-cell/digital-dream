@@ -8,7 +8,8 @@ import type { Payment } from '../../types';
 import { daysLabel, formatDate } from '../../utils/date';
 import { cn, money } from '../../utils/format';
 import { CourseIcon } from '../CourseIcon';
-import { ApplicationBadge, AttendanceBadge, Empty, ErrorBox, Loading, PaymentBadge, PriceTag, TeacherContact } from '../common';
+import { ApplicationBadge, AttendanceBadge, Empty, ErrorBox, PaymentBadge, PriceTag, TeacherContact } from '../common';
+import { CabinetSkeleton } from '../skeletons';
 import { t } from '@/i18n';
 
 interface Props {
@@ -56,7 +57,7 @@ export function Cabinet({ studentId, navigate }: Props) {
   const courses = useApi(() => api.courses.list());
 
   if (error) return <div className="mx-auto max-w-6xl p-6"><ErrorBox message={error} onRetry={reload} /></div>;
-  if (loading || !data) return <div className="mx-auto max-w-6xl px-6"><Loading /></div>;
+  if (loading || !data) return <CabinetSkeleton />;
 
   const { user, groups, attendance, payments, applications } = data;
   const count = (s: string) => attendance.filter((a) => a.status === s).length;

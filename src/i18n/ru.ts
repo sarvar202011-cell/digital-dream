@@ -8,7 +8,7 @@ export const RU: Record<string, string> = {
   /* ---------- Umumiy ---------- */
   'Asosiy qismga oʻtish': 'Перейти к основному содержанию',
   'Saytga oʻtish': 'Перейти на сайт',
-  'Admin paneli yuklanmoqda…': 'Загрузка админ-панели…',
+  'Dars jadvali yuklanmoqda…': 'Загружается расписание…',
   'Admin panel': 'Админ-панель',
   'Boshqaruv': 'Управление',
   'Admin boʻlimlari': 'Разделы админ-панели',

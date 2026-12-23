@@ -10,9 +10,10 @@ import { api } from '../../services/api';
 import type { WeekDay } from '../../types';
 import { addDays, formatDate, longDate, monthName, toISO, todayDate, weekdayName } from '../../utils/date';
 import { cn, errorMessage, money } from '../../utils/format';
-import { ErrorBox, hue, Loading, PageHeader, PaymentBadge, useConfirm } from '../common';
+import { ErrorBox, hue, PageHeader, PaymentBadge, useConfirm } from '../common';
 import { PaymentChart } from './PaymentChart';
 import { useAdminData } from './useAdminData';
+import { DashboardSkeleton } from '../skeletons';
 import { t } from '@/i18n';
 
 /** Koʻrsatkich kartasi: yorliq, katta qiymat, izoh. */
@@ -53,7 +54,7 @@ export function DashboardTab({ navigate }: { navigate: (r: Route) => void }) {
   };
 
   if (stats.error) return <ErrorBox message={stats.error} onRetry={stats.reload} />;
-  if (!stats.data || !admin.data) return <Loading />;
+  if (!stats.data || !admin.data) return <DashboardSkeleton />;
 
   const s = stats.data;
   const now = todayDate();

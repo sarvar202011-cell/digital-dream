@@ -12,8 +12,9 @@ import { api } from '../../services/api';
 import type { AttendanceStatus, WeekDay } from '../../types';
 import { daysLabel, formatDate, parseISO, today, todayDate } from '../../utils/date';
 import { ATTENDANCE_LABEL, cn, errorMessage } from '../../utils/format';
-import { DatePicker, Empty, ErrorBox, Loading, PageHeader, SimpleSelect, useConfirm } from '../common';
+import { DatePicker, Empty, ErrorBox, PageHeader, SimpleSelect, useConfirm } from '../common';
 import { useAdminData } from './useAdminData';
+import { AttendanceListSkeleton, AttendanceSkeleton } from '../skeletons';
 import { t } from '@/i18n';
 
 const OPTIONS: AttendanceStatus[] = ['keldi', 'kelmadi', 'sababli'];
@@ -72,7 +73,7 @@ export function AttendanceTab() {
   }, [records.data]);
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (loading && !data) return <Loading />;
+  if (loading && !data) return <AttendanceSkeleton />;
   if (!data) return null;
 
   const students = group?.studentIds ?? [];
@@ -172,7 +173,7 @@ export function AttendanceTab() {
         </CardHeader>
 
         {records.loading && !records.data ? (
-          <Loading />
+          <AttendanceListSkeleton />
         ) : students.length === 0 ? (
           <div className="p-5">
             <Empty compact title={t('Guruhda oʻquvchi yoʻq')} description={t('Oʻquvchilarni «Guruhlar» boʻlimida qoʻshing.')} />

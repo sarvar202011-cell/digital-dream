@@ -4,11 +4,12 @@ import { useApi } from '../../hooks/useApi';
 import type { Route } from '../../hooks/useHashRoute';
 import { api } from '../../services/api';
 import { AuthPage } from '../auth/AuthPage';
-import { ErrorBox, Loading } from '../common';
+import { ErrorBox } from '../common';
 import { Cabinet } from './Cabinet';
 import { CourseCatalog } from './CourseCatalog';
 import { CourseDetail } from './CourseDetail';
 import { EnrollForm } from './EnrollForm';
+import { CatalogSkeleton, EnrollSkeleton } from '../skeletons';
 
 interface Props {
   route: Route;
@@ -40,7 +41,7 @@ export function UserPanel({ route, navigate }: Props) {
   }
 
   if (courses.error) return <div className="mx-auto max-w-6xl p-6"><ErrorBox message={courses.error} onRetry={courses.reload} /></div>;
-  if (!courses.data) return <div className="mx-auto max-w-6xl px-6"><Loading /></div>;
+  if (!courses.data) return route === 'ariza' ? <EnrollSkeleton /> : <CatalogSkeleton />;
 
   const detail = courses.data.find((c) => c.id === detailId) ?? null;
 
@@ -52,6 +53,7 @@ export function UserPanel({ route, navigate }: Props) {
         <CourseCatalog
           courses={courses.data}
           groups={groups.data ?? []}
+          groupsLoading={groups.loading && !groups.data}
           onOpen={setDetailId}
           onEnroll={enroll}
           navigate={navigate}

@@ -11,11 +11,14 @@ import { daysLabel, todayDate, weekdayName, weekdays } from '../../utils/date';
 import { cn } from '../../utils/format';
 import { CourseIcon } from '../CourseIcon';
 import { Empty, hue, PriceTag, SimpleSelect } from '../common';
+import { TimetableSkeleton } from '../skeletons';
 import { t } from '@/i18n';
 
 interface Props {
   courses: Course[];
   groups: Group[];
+  /** Guruhlar hali yuklanmoqda — jadval oʻrnida skelet. */
+  groupsLoading?: boolean;
   onOpen: (courseId: string) => void;
   onEnroll: (courseId: string) => void;
   navigate: (r: Route) => void;
@@ -35,12 +38,13 @@ const cellTitle = (title: string) =>
 const ALL = 'all';
 
 /* ---------- Haftalik jadval: qatorlar — vaqt, ustunlar — kunlar ---------- */
-function Timetable({ courses, groups }: { courses: Course[]; groups: Group[] }) {
+function Timetable({ courses, groups, loading }: { courses: Course[]; groups: Group[]; loading?: boolean }) {
   const todayDow = todayDate().getDay();
   const WEEK = weekdays().slice(0, 6); // Du–Sh
   const times = [...new Set(groups.map((g) => g.schedule.time))].sort();
   const course = (id: string) => courses.find((c) => c.id === id);
 
+  if (loading) return <TimetableSkeleton />;
   if (!groups.length) return <p className="text-muted-foreground">{t('Jadval tez orada eʼlon qilinadi.')}</p>;
 
   return (
@@ -153,7 +157,7 @@ function Fact({ icon: Icon, label, children }: { icon: typeof Clock; label: stri
 }
 
 /** Bosh sahifa: hero + haftalik jadval, kurslar, yozilish tartibi. */
-export function CourseCatalog({ courses, groups, onOpen, onEnroll, navigate }: Props) {
+export function CourseCatalog({ courses, groups, groupsLoading, onOpen, onEnroll, navigate }: Props) {
   const [q, setQ] = useState('');
   const [level, setLevel] = useState(ALL);
 
@@ -205,7 +209,7 @@ export function CourseCatalog({ courses, groups, onOpen, onEnroll, navigate }: P
                 <CardDescription>{t('Bugun {day}', { day: todayLong.toLowerCase() })}</CardDescription>
               </CardHeader>
               <CardContent>
-                <Timetable courses={courses} groups={groups} />
+                <Timetable courses={courses} groups={groups} loading={groupsLoading} />
               </CardContent>
             </Card>
           </div>

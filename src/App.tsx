@@ -4,7 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AdminSidebar } from './components/admin/AdminSidebar';
 import { AuthPage } from './components/auth/AuthPage';
-import { Loading } from './components/common';
+
 import { Footer } from './components/layout/Footer';
 import { SiteHeader } from './components/layout/Header';
 import { LanguageSwitch } from './components/layout/LanguageSwitch';
@@ -13,6 +13,7 @@ import { UserPanel } from './components/user/UserPanel';
 import { SITE } from './config/site';
 import { useAuth } from './context/AuthContext';
 import { isAdminRoute, ROUTE_TITLE, useHashRoute } from './hooks/useHashRoute';
+import { AdminPanelSkeleton } from './components/skeletons';
 import { t } from '@/i18n';
 
 /** Admin paneli (diagrammalar, jadvallar, sana maydonlari) alohida faylga ajratiladi va faqat adminga yuklanadi. */
@@ -74,7 +75,7 @@ export default function App() {
             </div>
           </header>
           <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
-            <Suspense fallback={<Loading text={t('Admin paneli yuklanmoqda…')} />}>
+            <Suspense fallback={<AdminPanelSkeleton />}>
               <AdminPanel route={route} navigate={navigate} />
             </Suspense>
           </div>
