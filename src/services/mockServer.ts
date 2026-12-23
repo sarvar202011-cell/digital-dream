@@ -274,6 +274,9 @@ on('DELETE', '/payments/:id', ({ params }) => {
   db.payments = db.payments.filter((p) => p.id !== params.id);
 });
 
+/* ----- Xabarnomalar: mock rejimda pochta yoʻq ----- */
+on('POST', '/notifications/overdue', () => ({ overdue: 0, sent: 0, noEmail: 0, failed: 0 }));
+
 /* ----- Arizalar ----- */
 on('GET', '/applications', () => [...db.applications].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
 

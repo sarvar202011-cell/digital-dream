@@ -15,7 +15,7 @@
 import type {
   AcceptApplicationPayload, AcceptApplicationResult, AccountUpdatePayload, AccountUpdateResult, Application, ApplicationPayload, ApplicationStatus, AttendanceFilter, AttendanceRecord,
   AttendanceSavePayload, AuthSession, Course, DashboardStats, Group, GroupPayload, LoginPayload,
-  NewStudentPayload, Payment, PaymentFilter, PaymentPayload, RevenuePoint,
+  NewStudentPayload, OverdueNotice, Payment, PaymentFilter, PaymentPayload, RevenuePoint,
   StudentCabinet, User,
 } from '../types';
 import { t } from '../i18n';
@@ -172,6 +172,11 @@ export const api = {
     accept: (id: string, p: AcceptApplicationPayload) =>
       request<AcceptApplicationResult>('POST', `/applications/${id}/accept`, p),
     remove: (id: string) => request<void>('DELETE', `/applications/${id}`),
+  },
+
+  notifications: {
+    /** Muddati oʻtgan toʻlovlar boʻyicha oʻquvchilarga eslatma xatlari (har bir muddat uchun bir marta). */
+    sendOverdue: () => request<OverdueNotice>('POST', '/notifications/overdue'),
   },
 
   stats: {

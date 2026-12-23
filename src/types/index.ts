@@ -158,6 +158,16 @@ export interface AcceptApplicationResult {
   emailNotice?: 'sent' | 'no-email' | 'failed';
 }
 
+/** Toʻlov eslatmalari natijasi (api/notify-overdue.ts). */
+export interface OverdueNotice {
+  /** Muddati oʻtgan va hali xat yuborilmagan toʻlovlar. */
+  overdue: number;
+  sent: number;
+  /** Oʻquvchida email yoʻq — xat yuborilmadi. */
+  noEmail: number;
+  failed: number;
+}
+
 export type GroupPayload = Pick<Group, 'name' | 'courseId' | 'teacher' | 'schedule'>;
 
 export type PaymentPayload = Omit<Payment, 'id'>;

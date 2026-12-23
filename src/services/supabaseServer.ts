@@ -12,7 +12,7 @@ import { createClient, type AuthError, type PostgrestError, type SupabaseClient 
 import type {
   AcceptApplicationPayload, AcceptApplicationResult, AccountUpdatePayload, AccountUpdateResult, Application, ApplicationPayload, ApplicationStatus, AttendanceRecord, AttendanceSavePayload, AuthSession,
   Course, Group, GroupPayload, LoginPayload, NewStudentPayload, Payment, PaymentPayload,
-  StudentCabinet, User,
+  OverdueNotice, StudentCabinet, User,
 } from '../types';
 import { COURSES } from '../data/mockData';
 import { t } from '../i18n';
@@ -564,18 +564,31 @@ on('POST', '/applications/:id/accept', async ({ params, body }) => {
   return { application: toApplication(updated), student, created, emailNotice } satisfies AcceptApplicationResult;
 });
 
+/** Serverdagi funksiyani admin sessiyasi bilan chaqirish (pochta paroli brauzerga tushmaydi). */
+async function callFunction(path: string, body: unknown): Promise<Response> {
+  const token = (await sb.auth.getSession()).data.session?.access_token;
+  return fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
+    body: JSON.stringify(body),
+  });
+}
+
+/* ----- Xabarnomalar ----- */
+on('POST', '/notifications/overdue', async () => {
+  const res = await callFunction('/api/notify-overdue', {});
+  const data = (await res.json().catch(() => null)) as (OverdueNotice & { error?: string }) | null;
+  if (!res.ok || !data) fail(res.status || 500, data?.error ?? 'Eslatmalar yuborilmadi');
+  return data;
+});
+
 /**
  * "Ariza qabul qilindi" xatini serverdagi funksiya (api/notify-accept.ts) yuboradi:
  * pochta paroli brauzerga tushmasligi kerak. Xat yuborilmasa ham qabul bekor qilinmaydi.
  */
 async function notifyAccepted(applicationId: string): Promise<AcceptApplicationResult['emailNotice']> {
   try {
-    const token = (await sb.auth.getSession()).data.session?.access_token;
-    const res = await fetch('/api/notify-accept', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
-      body: JSON.stringify({ applicationId }),
-    });
+    const res = await callFunction('/api/notify-accept', { applicationId });
     const data = (await res.json().catch(() => null)) as { status?: string } | null;
     if (res.ok && (data?.status === 'sent' || data?.status === 'no-email')) return data.status;
     return 'failed';

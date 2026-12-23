@@ -1,11 +1,16 @@
 /* =====================================================================
    Serverdagi pochta yordamchilari (Vercel Functions).
-   Brauzerga tushmaydigan sozlamalar — Vercel → Settings → Environment Variables:
-     SMTP_USER            markaz Gmail manzili (xatlar shu manzildan ketadi)
-     SMTP_PASS            Google "App password" (16 ta belgi, boʻshliqsiz)
-     SUPABASE_SECRET_KEY  Supabase → Project Settings → API Keys → Secret key
-                          (faqat kunlik toʻlov tekshiruvi uchun)
-     CRON_SECRET          kunlik tekshiruvni faqat Vercel chaqira olishi uchun
+   Brauzerga tushmaydigan sozlamalar — Vercel → Settings → Environment Variables.
+   Xat yuborishning ikki yoʻli (bittasi yetarli):
+     1) Google Apps Script (mail-script/Code.gs) — markaz Gmail hisobida ishlaydi:
+        MAIL_WEBHOOK_URL    skriptning "Web app" manzili (…/exec)
+        MAIL_WEBHOOK_TOKEN  skriptdagi TOKEN bilan bir xil
+     2) Gmail SMTP:
+        SMTP_USER           markaz Gmail manzili
+        SMTP_PASS           Google "App password" (16 ta belgi)
+   Ixtiyoriy — kunlik avtomatik tekshiruv (admin kirmasa ham):
+     SUPABASE_SECRET_KEY    Supabase → Project Settings → API Keys → Secret key
+     CRON_SECRET            kunlik tekshiruvni faqat Vercel chaqira olishi uchun
    Fayl nomi "_" bilan boshlangani uchun bu fayl alohida endpoint boʻlmaydi.
    ===================================================================== */
 
@@ -43,6 +48,22 @@ export function userClient(token: string): SupabaseClient | null {
   });
 }
 
+/**
+ * Soʻrov administratordan kelganini tekshiradi (Authorization: Bearer <sessiya tokeni>).
+ * Muvaffaqiyatda shu admin nomidan ishlaydigan mijoz, aks holda tayyor xato javobi qaytadi.
+ */
+export async function adminClient(request: Request): Promise<SupabaseClient | Response> {
+  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
+  if (!token) return json(401, { error: 'Kirish talab qilinadi' });
+  const db = userClient(token);
+  if (!db) return json(503, { error: 'Supabase sozlanmagan' });
+  const { data: auth } = await db.auth.getUser(token);
+  if (!auth.user) return json(401, { error: 'Sessiya tugagan' });
+  const { data: me } = await db.from('profiles').select('role').eq('id', auth.user.id).maybeSingle();
+  if (me?.role !== 'admin') return json(403, { error: 'Faqat administrator uchun' });
+  return db;
+}
+
 /** Maxfiy kalit bilan ishlaydigan mijoz (RLS chetlab oʻtiladi) — faqat serverda. */
 export function serviceClient(): SupabaseClient | null {
   const key = env('SUPABASE_SECRET_KEY') || env('SUPABASE_SERVICE_ROLE_KEY');
@@ -52,11 +73,30 @@ export function serviceClient(): SupabaseClient | null {
 
 /* ---------- Pochta ---------- */
 
-export const mailConfigured = (): boolean => !!(env('SMTP_USER') && env('SMTP_PASS'));
+const webhookConfigured = () => !!(env('MAIL_WEBHOOK_URL') && env('MAIL_WEBHOOK_TOKEN'));
+
+export const mailConfigured = (): boolean => webhookConfigured() || !!(env('SMTP_USER') && env('SMTP_PASS'));
 
 let transport: Transporter | null = null;
 
-export async function sendMail(to: string, mail: { subject: string; html: string; text: string }): Promise<void> {
+type Mail = { subject: string; html: string; text: string };
+
+/** Google Apps Script orqali: xat markaz Gmail hisobidan ketadi. */
+async function sendViaWebhook(to: string, mail: Mail): Promise<void> {
+  // Apps Script POST ga 302 bilan javob beradi; fetch natijani GET bilan oladi
+  const res = await fetch(env('MAIL_WEBHOOK_URL'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ token: env('MAIL_WEBHOOK_TOKEN'), to, name: CENTER.name, ...mail }),
+    redirect: 'follow',
+    signal: AbortSignal.timeout(20_000),
+  });
+  const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+  if (!res.ok || !data?.ok) throw new Error(`Apps Script: ${res.status} ${data?.error ?? 'javob notoʻgʻri'}`);
+}
+
+export async function sendMail(to: string, mail: Mail): Promise<void> {
+  if (webhookConfigured()) return sendViaWebhook(to, mail);
   const user = env('SMTP_USER');
   transport ??= nodemailer.createTransport({
     host: env('SMTP_HOST') || 'smtp.gmail.com',

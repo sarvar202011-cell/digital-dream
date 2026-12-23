@@ -6,18 +6,11 @@
    Javob: { status: 'sent' | 'no-email' } yoki { error }.
    ===================================================================== */
 
-import { acceptedMail, json, mailConfigured, sendMail, userClient } from './_lib/mail.js';
+import { acceptedMail, adminClient, json, mailConfigured, sendMail } from './_lib/mail.js';
 
 export async function POST(request: Request): Promise<Response> {
-  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
-  if (!token) return json(401, { error: 'Kirish talab qilinadi' });
-  const db = userClient(token);
-  if (!db) return json(503, { error: 'Supabase sozlanmagan' });
-
-  const { data: auth } = await db.auth.getUser(token);
-  if (!auth.user) return json(401, { error: 'Sessiya tugagan' });
-  const { data: me } = await db.from('profiles').select('role').eq('id', auth.user.id).maybeSingle();
-  if (me?.role !== 'admin') return json(403, { error: 'Faqat administrator uchun' });
+  const db = await adminClient(request);
+  if (db instanceof Response) return db;
 
   const body = (await request.json().catch(() => null)) as { applicationId?: unknown } | null;
   const id = typeof body?.applicationId === 'string' ? body.applicationId : '';
